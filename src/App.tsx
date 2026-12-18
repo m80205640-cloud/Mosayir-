@@ -9,6 +9,7 @@ import {
   Eye,
   FileSpreadsheet,
   LogIn,
+  MessageSquarePlus,
   Printer,
   RefreshCw,
   UserCheck,
@@ -25,7 +26,17 @@ import { PWAInstallPrompt } from './components/PWAInstallModal';
 import { ReportPrintView } from './components/ReportPrintView';
 import { SmartScheduleModal, type SmartScheduleTabId } from './components/SmartScheduleModal';
 import { StaffView } from './components/StaffView';
+import { TeacherNotesModal } from './components/TeacherNotesModal';
 import { YesterdayView } from './components/YesterdayView';
+import {
+  deleteTeacherNote,
+  markTeacherNoteRead,
+  sendTeacherNote,
+  subscribeMyTeacherNotes,
+  subscribeTeacherNotesForAdmin,
+  type TeacherNoteCategory,
+  type TeacherNoteDoc,
+} from './services/teacherNotesService';
 import { getSubjectVisualMeta } from './data/schoolData';
 import { auth } from './lib/firebase';
 import type {
@@ -256,6 +267,8 @@ export default function App() {
   const [selectedClassId, setSelectedClassId] = useState<string>(() => state.classes[0] || '1م1');
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [notesModalOpen, setNotesModalOpen] = useState(false);
+  const [teacherNotes, setTeacherNotes] = useState<TeacherNoteDoc[]>([]);
   const [smartScheduleOpen, setSmartScheduleOpen] = useState(false);
   const [smartScheduleTab, setSmartScheduleTab] = useState<SmartScheduleTabId>('teachers');
   const [smartScheduleClassId, setSmartScheduleClassId] = useState<string | undefined>(undefined);
@@ -391,39 +404,70 @@ export default function App() {
   const captureBackHandlerRef = useRef<(() => boolean) | null>(null);
   const accountOpenRef = useRef<boolean>(accountOpen);
   accountOpenRef.current = accountOpen;
+  const notesModalOpenRef = useRef<boolean>(notesModalOpen);
+  notesModalOpenRef.current = notesModalOpen;
   const smartScheduleOpenRef = useRef<boolean>(smartScheduleOpen);
   smartScheduleOpenRef.current = smartScheduleOpen;
+  const dateBarOpenRef = useRef<boolean>(dateBarOpen);
+  dateBarOpenRef.current = dateBarOpen;
+  const followupSubTabRef = useRef<'yesterday' | 'hourly' | 'notices'>(followupSubTab);
+  followupSubTabRef.current = followupSubTab;
   const activeTabRef = useRef<TabId>(activeTab);
   activeTabRef.current = activeTab;
   const lastBackExitWarnRef = useRef<number>(0);
+  const lastGuardPushAtRef = useRef<number>(0);
   const bypassBackExitRef = useRef<boolean>(false);
 
   const activeLayerKeyRef = useRef<string>('root');
   activeLayerKeyRef.current = accountOpen
     ? 'modal:account'
-    : smartScheduleOpen
-      ? 'modal:schedule'
-      : activeTab !== 'capture'
-        ? `tab:${activeTab}`
-        : 'root';
+    : notesModalOpen
+      ? 'modal:notes'
+      : smartScheduleOpen
+        ? 'modal:schedule'
+        : dateBarOpen
+          ? 'bar:date'
+          : activeTab !== 'capture'
+            ? `tab:${activeTab}`
+            : 'root';
 
   const ensureBackGuard = useCallback((layerKey?: string) => {
     if (typeof window === 'undefined') return;
     try {
       const cur = window.history.state as
-        | { cemGuard?: boolean; armed?: boolean; layerKey?: string }
+        | { cemGuard?: boolean; depth?: number; layerKey?: string }
         | null;
       const targetLayer = layerKey || activeLayerKeyRef.current || 'root';
-      if (!cur || !cur.cemGuard || !cur.armed) {
-        window.history.pushState({ cemGuard: true, armed: true, layerKey: 'root' }, '');
-        if (targetLayer !== 'root') {
-          window.history.pushState({ cemGuard: true, armed: true, layerKey: targetLayer }, '');
-        }
+      const now = Date.now();
+      if (!cur || !cur.cemGuard || typeof cur.depth !== 'number') {
+        window.history.replaceState({ cemGuard: true, depth: 0, layerKey: 'base' }, '');
+        window.history.pushState({ cemGuard: true, depth: 1, layerKey: targetLayer }, '');
+        lastGuardPushAtRef.current = now;
         return;
       }
-      if (targetLayer !== 'root' && cur.layerKey !== targetLayer) {
-        window.history.pushState({ cemGuard: true, armed: true, layerKey: targetLayer }, '');
+      if (cur.depth === 0) {
+        window.history.pushState({ cemGuard: true, depth: 1, layerKey: targetLayer }, '');
+        lastGuardPushAtRef.current = now;
+        return;
       }
+      if (cur.depth === 1 && (now - lastGuardPushAtRef.current > 150 || targetLayer !== 'root')) {
+        window.history.pushState({ cemGuard: true, depth: 2, layerKey: targetLayer }, '');
+        lastGuardPushAtRef.current = now;
+      }
+    } catch {
+      // ignore restricted history environments
+    }
+  }, []);
+
+  const refillGuardAfterPop = useCallback((landedDepth: number) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const nextDepth = landedDepth < 1 ? 1 : 2;
+      window.history.pushState(
+        { cemGuard: true, depth: nextDepth, layerKey: activeLayerKeyRef.current || 'root' },
+        ''
+      );
+      lastGuardPushAtRef.current = Date.now();
     } catch {
       // ignore restricted history environments
     }
@@ -436,45 +480,73 @@ export default function App() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
+    // Seed initial history cushion immediately on mount so Back before any tap won't exit
+    ensureBackGuard(activeLayerKeyRef.current);
+
     const armFromUserGesture = () => {
       ensureBackGuard(activeLayerKeyRef.current);
     };
 
-    const handlePopState = () => {
+    const handlePopState = (event: PopStateEvent) => {
       if (bypassBackExitRef.current) {
         bypassBackExitRef.current = false;
         return;
       }
+      const stateObj = event.state as { cemGuard?: boolean; depth?: number } | null;
+      const landedDepth =
+        stateObj && stateObj.cemGuard && typeof stateObj.depth === 'number' ? stateObj.depth : 0;
+
       if (accountOpenRef.current) {
         setAccountOpen(false);
+        refillGuardAfterPop(landedDepth);
+        return;
+      }
+      if (notesModalOpenRef.current) {
+        setNotesModalOpen(false);
+        refillGuardAfterPop(landedDepth);
         return;
       }
       if (smartScheduleOpenRef.current) {
         setSmartScheduleOpen(false);
+        refillGuardAfterPop(landedDepth);
+        return;
+      }
+      if (dateBarOpenRef.current) {
+        setDateBarOpen(false);
+        refillGuardAfterPop(landedDepth);
         return;
       }
       if (activeTabRef.current === 'capture' && captureBackHandlerRef.current?.()) {
+        refillGuardAfterPop(landedDepth);
+        return;
+      }
+      if (activeTabRef.current === 'followup' && followupSubTabRef.current !== 'yesterday') {
+        setFollowupSubTab('yesterday');
+        refillGuardAfterPop(landedDepth);
         return;
       }
       if (activeTabRef.current !== 'capture') {
         setActiveTab('capture');
+        refillGuardAfterPop(landedDepth);
         return;
       }
+
       const now = Date.now();
-      if (now - lastBackExitWarnRef.current > 2400) {
+      if (now - lastBackExitWarnRef.current > 2500) {
         lastBackExitWarnRef.current = now;
         notifyRef.current('اضغط زر الرجوع مرة أخرى للخروج من التطبيق', 'info');
-        try {
-          window.history.pushState(
-            { cemGuard: true, armed: false, layerKey: 'exit-warn' },
-            ''
-          );
-        } catch {
-          // ignore restricted history environments
-        }
+        refillGuardAfterPop(landedDepth);
       } else {
         bypassBackExitRef.current = true;
-        window.history.back();
+        try {
+          if (landedDepth > 0) {
+            window.history.go(-(landedDepth + 1));
+          } else {
+            window.history.back();
+          }
+        } catch {
+          window.history.back();
+        }
         window.setTimeout(() => {
           bypassBackExitRef.current = false;
         }, 600);
@@ -493,17 +565,21 @@ export default function App() {
       window.removeEventListener('keydown', armFromUserGesture, true);
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [ensureBackGuard]);
+  }, [ensureBackGuard, refillGuardAfterPop]);
 
   useEffect(() => {
     if (accountOpen) {
       ensureBackGuard('modal:account');
+    } else if (notesModalOpen) {
+      ensureBackGuard('modal:notes');
     } else if (smartScheduleOpen) {
       ensureBackGuard('modal:schedule');
+    } else if (dateBarOpen) {
+      ensureBackGuard('bar:date');
     } else if (activeTab !== 'capture') {
       ensureBackGuard(`tab:${activeTab}`);
     }
-  }, [accountOpen, smartScheduleOpen, activeTab, ensureBackGuard]);
+  }, [accountOpen, notesModalOpen, smartScheduleOpen, dateBarOpen, activeTab, ensureBackGuard]);
 
   const lastCloudSyncWarnAtRef = useRef<number>(0);
   const reportCloudSyncWriteError = useCallback(
@@ -692,6 +768,89 @@ export default function App() {
     [cloudUser, isCloudFullStaffUser]
   );
 
+  const isNoteReviewer = useMemo(
+    () => isCloudAdminUser || isAdvisorUser || canManageNoticesAndYesterday,
+    [isCloudAdminUser, isAdvisorUser, canManageNoticesAndYesterday]
+  );
+
+  const seenAutoPopupNoteIdsRef = useRef<Set<string>>(new Set());
+
+  const unreadTeacherNotesCount = useMemo(
+    () => teacherNotes.filter((n) => n.status === 'unread').length,
+    [teacherNotes]
+  );
+
+  useEffect(() => {
+    const schoolId = cloudWorkspace?.schoolId;
+    const uid = cloudUser?.uid;
+    const unlocked = !!uid && !!schoolId && (isCloudAdminUser || cloudMember?.status === 'approved');
+    if (!unlocked) {
+      setTeacherNotes([]);
+      return;
+    }
+    const handleList = (items: TeacherNoteDoc[]) => {
+      setTeacherNotes(items);
+      if (isNoteReviewer && !previewTeacherId) {
+        const freshUnread = items.filter(
+          (n) => n.status === 'unread' && !seenAutoPopupNoteIdsRef.current.has(n.noteId)
+        );
+        if (freshUnread.length > 0) {
+          for (const n of freshUnread) seenAutoPopupNoteIdsRef.current.add(n.noteId);
+          setNotesModalOpen(true);
+        }
+      }
+    };
+    const unsub = isNoteReviewer
+      ? subscribeTeacherNotesForAdmin(schoolId, handleList)
+      : subscribeMyTeacherNotes(schoolId, uid, handleList);
+    return () => {
+      unsub();
+    };
+  }, [
+    cloudWorkspace?.schoolId,
+    cloudUser?.uid,
+    cloudMember?.status,
+    isCloudAdminUser,
+    isNoteReviewer,
+    previewTeacherId,
+  ]);
+
+
+  const handleMarkTeacherNoteRead = useCallback(
+    async (noteId: string): Promise<void> => {
+      const schoolId = cloudWorkspace?.schoolId;
+      const uid = cloudUser?.uid;
+      if (!schoolId || !uid) return;
+      const readByName =
+        cloudMember?.displayLabel || cloudUser?.displayName || (isCloudAdminUser ? 'المالك' : 'المستشار');
+      try {
+        await markTeacherNoteRead({ schoolId, noteId, readByUid: uid, readByName });
+      } catch {
+        notify('تعذّر تحديث حالة الرسالة.', 'warning');
+      }
+    },
+    [cloudWorkspace?.schoolId, cloudUser?.uid, cloudUser?.displayName, cloudMember?.displayLabel, isCloudAdminUser, notify]
+  );
+
+  const handleMarkAllTeacherNotesRead = useCallback(async (): Promise<void> => {
+    const unread = teacherNotes.filter((n) => n.status === 'unread');
+    await Promise.all(unread.map((n) => handleMarkTeacherNoteRead(n.noteId)));
+  }, [teacherNotes, handleMarkTeacherNoteRead]);
+
+  const handleDeleteTeacherNote = useCallback(
+    async (noteId: string): Promise<void> => {
+      const schoolId = cloudWorkspace?.schoolId;
+      if (!schoolId) return;
+      try {
+        await deleteTeacherNote(schoolId, noteId);
+        notify('تم حذف الرسالة.', 'info');
+      } catch {
+        notify('تعذّر حذف الرسالة.', 'warning');
+      }
+    },
+    [cloudWorkspace?.schoolId, notify]
+  );
+
   const canRecordStudentAbsencesRef = useRef<boolean>(canRecordStudentAbsences);
   canRecordStudentAbsencesRef.current = canRecordStudentAbsences;
 
@@ -757,6 +916,62 @@ export default function App() {
   teacherDutyRef.current = teacherDuty;
   const teacherClassOverrideRef = useRef<string | null>(teacherClassOverride);
   teacherClassOverrideRef.current = teacherClassOverride;
+
+  const handleSendTeacherNote = useCallback(
+    async (payload: {
+      category: TeacherNoteCategory;
+      message: string;
+      room?: string;
+      classId?: string;
+    }): Promise<boolean> => {
+      const schoolId = cloudWorkspace?.schoolId;
+      const uid = cloudUser?.uid;
+      if (!schoolId || !uid) {
+        notify('يرجى تسجيل الدخول لإرسال الملاحظة.', 'warning');
+        return false;
+      }
+      const authorName =
+        previewTeacher?.name ||
+        cloudMember?.displayLabel ||
+        cloudUser?.displayName ||
+        'عضو الفريق';
+      const authorRole = isCloudAdminUser
+        ? 'المالك'
+        : isAdvisorUser
+          ? 'المستشار'
+          : teacherDuty
+            ? 'أستاذ'
+            : 'مشرف';
+      try {
+        await sendTeacherNote({
+          schoolId,
+          authorUid: uid,
+          authorName,
+          authorRole,
+          room: payload.room,
+          classId: payload.classId,
+          category: payload.category,
+          message: payload.message,
+        });
+        notify('تم إرسال رسالتك إلى المالك والمستشار بنجاح ✓', 'success');
+        return true;
+      } catch {
+        notify('تعذّر إرسال الرسالة، تحقّق من الاتصال بالإنترنت.', 'warning');
+        return false;
+      }
+    },
+    [
+      cloudWorkspace?.schoolId,
+      cloudUser?.uid,
+      cloudUser?.displayName,
+      cloudMember?.displayLabel,
+      previewTeacher?.name,
+      isCloudAdminUser,
+      isAdvisorUser,
+      teacherDuty,
+      notify,
+    ]
+  );
 
   const isFullOptionAAccess =
     isCloudAdminUser || isCloudFullStaffUser || canBypassDutyLock;
@@ -6016,6 +6231,22 @@ export default function App() {
             ))}
             <button
               type="button"
+              onClick={() => setNotesModalOpen(true)}
+              className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors flex items-center gap-1.5 ${
+                notesModalOpen
+                  ? 'border-emerald-400 text-white'
+                  : 'border-transparent hover:text-slate-200'
+              }`}
+            >
+              <span>{isNoteReviewer && !isPreviewingAsTeacher ? 'الملاحظات' : 'ملاحظة'}</span>
+              {isNoteReviewer && !isPreviewingAsTeacher && unreadTeacherNotesCount > 0 && (
+                <span className="tabular-nums text-[11px] font-extrabold text-rose-400">
+                  ({unreadTeacherNotesCount})
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={() => setAccountOpen(true)}
               className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors flex items-center gap-1.5 ${
                 cloudUser
@@ -6455,6 +6686,27 @@ export default function App() {
           })}
           <button
             type="button"
+            onClick={() => setNotesModalOpen(true)}
+            className={`relative flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 transition-colors ${
+              notesModalOpen
+                ? 'text-emerald-400 font-extrabold'
+                : 'text-slate-400 font-semibold'
+            }`}
+          >
+            <div className="relative">
+              <MessageSquarePlus className="w-[20px] h-[20px]" />
+              {isNoteReviewer && !isPreviewingAsTeacher && unreadTeacherNotesCount > 0 && (
+                <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold tabular-nums flex items-center justify-center leading-none">
+                  {unreadTeacherNotesCount}
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] tracking-tight whitespace-nowrap">
+              {isNoteReviewer && !isPreviewingAsTeacher ? 'الملاحظات' : 'ملاحظة'}
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => setAccountOpen(true)}
             className={`relative flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 transition-colors ${
               accountOpen || cloudUser
@@ -6486,6 +6738,34 @@ export default function App() {
         onClose={() => setAccountOpen(false)}
         state={state}
         cloudSync={accountModalProps}
+      />
+
+      <TeacherNotesModal
+        isOpen={notesModalOpen}
+        onClose={() => setNotesModalOpen(false)}
+        isReviewer={isNoteReviewer && !isPreviewingAsTeacher}
+        notes={teacherNotes}
+        unreadCount={unreadTeacherNotesCount}
+        defaultAuthorName={
+          previewTeacher?.name ||
+          cloudMember?.displayLabel ||
+          cloudUser?.displayName ||
+          'عضو الفريق'
+        }
+        defaultAuthorRole={
+          isCloudAdminUser
+            ? 'المالك'
+            : isAdvisorUser
+              ? 'المستشار'
+              : teacherDuty
+                ? 'أستاذ'
+                : 'مشرف'
+        }
+        contextClassId={selectedClassId}
+        onSend={handleSendTeacherNote}
+        onMarkRead={handleMarkTeacherNoteRead}
+        onMarkAllRead={handleMarkAllTeacherNotesRead}
+        onDelete={handleDeleteTeacherNote}
       />
 
       <SmartScheduleModal

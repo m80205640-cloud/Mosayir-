@@ -920,6 +920,51 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidTeacherNote(data, schoolId, noteId) {
+      return data.keys().hasAll([
+          'noteId', 'schoolId', 'authorUid', 'authorName',
+          'category', 'message', 'status', 'createdAtMs',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'noteId', 'schoolId', 'authorUid', 'authorName',
+          'authorRole', 'room', 'classId',
+          'category', 'message', 'status',
+          'readByUid', 'readByName', 'readAtMs',
+          'createdAtMs', 'createdAt', 'updatedAt'
+        ]) &&
+        data.noteId is string &&
+        data.noteId == noteId &&
+        isValidId(data.noteId) &&
+        data.schoolId is string &&
+        data.schoolId == schoolId &&
+        data.schoolId.size() <= 64 &&
+        isValidId(data.schoolId) &&
+        data.authorUid is string &&
+        isValidId(data.authorUid) &&
+        data.authorName is string &&
+        data.authorName.size() >= 1 &&
+        data.authorName.size() <= 80 &&
+        (!('authorRole' in data) || (data.authorRole is string && data.authorRole.size() <= 40)) &&
+        (!('room' in data) || (data.room is string && data.room.size() <= 40)) &&
+        (!('classId' in data) || (data.classId is string && data.classId.size() <= 32)) &&
+        data.category is string &&
+        data.category.size() <= 16 &&
+        data.category in ['note', 'suggestion', 'urgent'] &&
+        data.message is string &&
+        data.message.size() >= 2 &&
+        data.message.size() <= 800 &&
+        data.status is string &&
+        data.status.size() <= 16 &&
+        data.status in ['unread', 'read'] &&
+        (!('readByUid' in data) || (data.readByUid is string && isValidId(data.readByUid))) &&
+        (!('readByName' in data) || (data.readByName is string && data.readByName.size() <= 80)) &&
+        (!('readAtMs' in data) || data.readAtMs is int) &&
+        data.createdAtMs is int &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // ---------------------------------------------------------
     // Collections
     // ---------------------------------------------------------
@@ -1446,6 +1491,76 @@ service cloud.firestore {
           ]) &&
           isAdmin();
         allow delete: if isAdmin() && isValidId(schoolId) && isValidDateId(dayId) && isValidId(sliceId);
+      }
+
+      // /schools/{schoolId}/teacherNotes/{noteId} - Notes & suggestions for Owner/Counselor
+      match /teacherNotes/{noteId} {
+        allow get: if isStaffSession() &&
+          isValidId(schoolId) &&
+          isValidId(noteId) &&
+          (
+            isAdmin() ||
+            isSchoolOwner(schoolId) ||
+            isMemStaffAdmin(memberRes(schoolId)) ||
+            memCanManageNotices(memberRes(schoolId)) ||
+            (resource != null && existing().authorUid == request.auth.uid)
+          );
+
+        allow list: if isStaffSession() &&
+          isValidId(schoolId) &&
+          (
+            isAdmin() ||
+            isSchoolOwner(schoolId) ||
+            isMemStaffAdmin(memberRes(schoolId)) ||
+            memCanManageNotices(memberRes(schoolId)) ||
+            resource.data.authorUid == request.auth.uid
+          );
+
+        allow create: if isStaffSession() &&
+          isValidId(schoolId) &&
+          isValidId(noteId) &&
+          isValidTeacherNote(incoming(), schoolId, noteId) &&
+          schoolExists(schoolId) &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().status == 'unread' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isAdmin() || isSchoolOwner(schoolId) || isApprovedMember(schoolId));
+
+        allow update: if isStaffSession() &&
+          isValidId(schoolId) &&
+          isValidId(noteId) &&
+          isValidTeacherNote(incoming(), schoolId, noteId) &&
+          incoming().noteId == existing().noteId &&
+          incoming().schoolId == existing().schoolId &&
+          incoming().authorUid == existing().authorUid &&
+          incoming().authorName == existing().authorName &&
+          incoming().category == existing().category &&
+          incoming().message == existing().message &&
+          incoming().createdAtMs == existing().createdAtMs &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'readByUid', 'readByName', 'readAtMs', 'updatedAt'
+          ]) &&
+          incoming().readByUid == request.auth.uid &&
+          (
+            isAdmin() ||
+            isSchoolOwner(schoolId) ||
+            isMemStaffAdmin(memberRes(schoolId)) ||
+            memCanManageNotices(memberRes(schoolId))
+          );
+
+        allow delete: if isStaffSession() &&
+          isValidId(schoolId) &&
+          isValidId(noteId) &&
+          (
+            isAdmin() ||
+            isSchoolOwner(schoolId) ||
+            isMemStaffAdmin(memberRes(schoolId)) ||
+            memCanManageNotices(memberRes(schoolId)) ||
+            existing().authorUid == request.auth.uid
+          );
       }
     }
   }

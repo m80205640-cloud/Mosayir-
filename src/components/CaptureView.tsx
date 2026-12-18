@@ -845,15 +845,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
     const scheduledSession = teacherDuty.dayPeriods.find(
       (dp) => dp.periodIndex === periodIndex && dp.classId === effectiveClassId
     );
-    const currentTeacherIdx = teacherDuty.dayPeriods.findIndex(
-      (dp) => dp.periodIndex === periodIndex && dp.classId === effectiveClassId
-    );
-    const nextTeacherSession =
-      currentTeacherIdx >= 0 && currentTeacherIdx + 1 < teacherDuty.dayPeriods.length
-        ? teacherDuty.dayPeriods[currentTeacherIdx + 1]
-        : null;
-    const prevTeacherSession =
-      currentTeacherIdx > 0 ? teacherDuty.dayPeriods[currentTeacherIdx - 1] : null;
     const isMorningPeriod = periodIndex < 4;
     const subjectName =
       scheduledSession?.subject || activeSession?.subject || teacherDuty.teacher.subject;
@@ -893,34 +884,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
       setTeacherRoomAnimKey((k) => k + 1);
       warnIfPeriodAlreadyRecorded(dp.classId, dp.periodIndex, dp.room);
       scrollDetailToTop();
-    };
-
-    const handleTeacherConfirmAndNext = () => {
-      if (recordingLocked) {
-        onNotify(
-          !canRecordStudentAbsences
-            ? 'صلاحية تسجيل الغيابات مقيدة للمشاهدة فقط 🔒'
-            : `تسجيل الغيابات مقفل خارج أوقات دوامك اليوم (${teacherDuty.dutyWindowLabel}) 🔒`,
-          'warning'
-        );
-        return;
-      }
-      triggerHaptic(18);
-      if (effectiveClassId) {
-        onConfirmClassChecked(effectiveClassId, periodIndex, displayedRoom);
-      }
-      if (nextTeacherSession) {
-        handleSwitchTeacherSession(nextTeacherSession);
-        onNotify(
-          `تم تأكيد ${displayedRoom} (${effectiveClassId}) ✓ ← الانتقال إلى ${nextTeacherSession.room}`,
-          'success'
-        );
-      } else {
-        onNotify(
-          `تم تأكيد الحصة الأخيرة في ${displayedRoom} (${effectiveClassId}) بنجاح ✓`,
-          'success'
-        );
-      }
     };
 
     const teacherWelcomeBanner = (
@@ -1471,42 +1434,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                 </div>
               )}
             </section>
-
-            {/* Bottom Action Bar: Done + Next Room */}
-            <div className="sticky bottom-[60px] md:bottom-3 z-30 rounded-2xl bg-[#0b1324]/95 backdrop-blur-md border border-sky-500/35 p-2.5 shadow-2xl flex items-center gap-2">
-              {prevTeacherSession && (
-                <button
-                  type="button"
-                  onClick={() => handleSwitchTeacherSession(prevTeacherSession)}
-                  className="tactile-press min-h-[46px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold flex items-center gap-1 shrink-0"
-                  title={`العودة إلى ${prevTeacherSession.room}`}
-                >
-                  <ChevronRight className="w-4 h-4" />
-                  <span className="hidden sm:inline">{prevTeacherSession.room}</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                disabled={recordingLocked}
-                onClick={handleTeacherConfirmAndNext}
-                className="tactile-press flex-1 min-h-[48px] px-4 rounded-xl bg-gradient-to-l from-emerald-400 via-teal-400 to-cyan-400 hover:from-emerald-300 hover:via-teal-300 hover:to-cyan-300 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xl shadow-emerald-500/25"
-              >
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>
-                  {recordingLocked
-                    ? !canRecordStudentAbsences
-                      ? 'للمشاهدة فقط 🔒'
-                      : 'مقفل خارج الدوام 🔒'
-                    : nextTeacherSession
-                      ? `تم — القاعة التالية: ${nextTeacherSession.room} (${nextTeacherSession.classId})`
-                      : `تم — تأكيد الحصة الأخيرة (${displayedRoom})`}
-                </span>
-                {!recordingLocked && nextTeacherSession && (
-                  <ChevronLeft className="w-4 h-4 shrink-0" />
-                )}
-              </button>
-            </div>
           </>
         ) : (
           <div className="teacher-room-enter rounded-2xl bg-[#0f172a] border border-slate-800 p-6 text-center space-y-3">

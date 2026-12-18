@@ -525,6 +525,108 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "TeacherNote": {
+      "title": "TeacherNote",
+      "description": "Teacher or staff note/suggestion delivered to the school owner and counselor.",
+      "type": "object",
+      "properties": {
+        "noteId": {
+          "type": "string",
+          "description": "Deterministic or random note document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolId": {
+          "type": "string",
+          "description": "School workspace ID.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "description": "Sender Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Sender display name.",
+          "maxLength": 80
+        },
+        "authorRole": {
+          "type": "string",
+          "description": "Sender role label (e.g. أستاذ / مشرف).",
+          "maxLength": 40
+        },
+        "room": {
+          "type": "string",
+          "description": "Optional current room name.",
+          "maxLength": 40
+        },
+        "classId": {
+          "type": "string",
+          "description": "Optional current class ID.",
+          "maxLength": 32
+        },
+        "category": {
+          "type": "string",
+          "enum": ["note", "suggestion", "urgent"],
+          "description": "Message category."
+        },
+        "message": {
+          "type": "string",
+          "description": "Message content.",
+          "minLength": 2,
+          "maxLength": 800
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unread", "read"],
+          "description": "Read status for owner/counselor inbox."
+        },
+        "readByUid": {
+          "type": "string",
+          "description": "UID of owner/counselor who marked it read.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "readByName": {
+          "type": "string",
+          "description": "Display name of owner/counselor who marked it read.",
+          "maxLength": 80
+        },
+        "readAtMs": {
+          "type": "integer",
+          "description": "Client timestamp in ms when marked read."
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Client timestamp in ms for ordering."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "noteId",
+        "schoolId",
+        "authorUid",
+        "authorName",
+        "category",
+        "message",
+        "status",
+        "createdAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -583,6 +685,10 @@
     "/schools/{schoolId}/days/{dayId}/slices/{sliceId}": {
       "schema": { "$ref": "#/entities/EncryptedDaySlice" },
       "description": "Legacy encrypted daily slices retained read-only with writes restricted to isAdmin()."
+    },
+    "/schools/{schoolId}/teacherNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/TeacherNote" },
+      "description": "Teacher and staff notes/suggestions delivered immediately to the school owner and counselor."
     }
   }
 }

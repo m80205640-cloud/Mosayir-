@@ -189,7 +189,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
     setDownloadNote(null);
     if (typeof window !== 'undefined' && isInstallRoute) {
       try {
-        window.history.replaceState(null, '', '/');
+        window.history.replaceState(window.history.state, '', '/');
       } catch {
         // ignore
       }
