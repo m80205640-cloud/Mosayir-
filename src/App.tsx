@@ -9,10 +9,8 @@ import {
   Eye,
   FileSpreadsheet,
   LogIn,
-  Moon,
   Printer,
   RefreshCw,
-  Sun,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -30,7 +28,6 @@ import { StaffView } from './components/StaffView';
 import { YesterdayView } from './components/YesterdayView';
 import { getSubjectVisualMeta } from './data/schoolData';
 import { auth } from './lib/firebase';
-import { applyThemeMode, getThemeMode, type ThemeMode } from './main';
 import type {
   AppState,
   AuditLogAction,
@@ -269,7 +266,6 @@ export default function App() {
   const [cloudMember, setCloudMember] = useState<CloudMemberDoc | null>(null);
   const [teamMembers, setTeamMembers] = useState<CloudMemberDoc[]>([]);
   const [publicStaffEntries, setPublicStaffEntries] = useState<PublicStaffDirectoryEntry[]>([]);
-  const [themeMode, setThemeMode] = useState<ThemeMode>(getThemeMode);
   const [e2eeSecretKey, setE2eeSecretKey] = useState<string>(loadStoredSecretKey);
   const [keyMatchesWorkspace, setKeyMatchesWorkspace] = useState<boolean>(false);
   const [cloudBusy, setCloudBusy] = useState<boolean>(false);
@@ -324,18 +320,6 @@ export default function App() {
   );
 
   const [dutyNow, setDutyNow] = useState<Date>(() => new Date());
-
-  useEffect(() => {
-    applyThemeMode(themeMode);
-  }, [themeMode]);
-
-  const toggleThemeMode = useCallback(() => {
-    setThemeMode((prev) => {
-      const next: ThemeMode = prev === 'dark' ? 'light' : 'dark';
-      applyThemeMode(next);
-      return next;
-    });
-  }, []);
 
   useEffect(() => {
     const refreshClock = () => setDutyNow(new Date());
@@ -5980,38 +5964,16 @@ export default function App() {
   }
 
   return (
-    <div
-      className={`min-h-dvh flex flex-col transition-colors ${
-        themeMode === 'light'
-          ? 'theme-light bg-[#eef2f7] text-slate-900'
-          : 'theme-dark bg-[#080c14] text-slate-100'
-      }`}
-    >
-      <header
-        className={`no-print sticky top-0 z-40 backdrop-blur-md border-b ${
-          themeMode === 'light'
-            ? 'bg-white/95 border-slate-200 text-slate-900 shadow-xs'
-            : 'bg-[#0b1120]/95 border-slate-800 text-slate-100'
-        }`}
-      >
+    <div className="theme-dark min-h-dvh flex flex-col bg-[#080c14] text-slate-100">
+      <header className="no-print sticky top-0 z-40 backdrop-blur-md border-b bg-[#0b1120]/95 border-slate-800 text-slate-100">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-13 flex items-center justify-between gap-2 sm:gap-6">
           <div className="flex items-center gap-2 min-w-0">
-            <span
-              className={`text-sm font-extrabold whitespace-nowrap hidden sm:inline ${
-                themeMode === 'light' ? 'text-slate-900' : 'text-white'
-              }`}
-            >
+            <span className="text-sm font-extrabold whitespace-nowrap hidden sm:inline text-white">
               مسيّر الغيابات
             </span>
             {teacherDuty ? (
-              <div
-                className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap ${
-                  themeMode === 'light'
-                    ? 'bg-slate-50 border-slate-200 text-slate-800'
-                    : 'bg-slate-900 border-slate-700 text-slate-200'
-                }`}
-              >
-                <Calendar className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-emerald-500" />
+              <div className="min-h-[36px] px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap bg-slate-900 border-slate-700 text-slate-200">
+                <Calendar className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
                 <span>{formatArabicDateLine(activeDate)}</span>
               </div>
             ) : (
@@ -6020,25 +5982,19 @@ export default function App() {
                 onClick={() => setDateBarOpen((v) => !v)}
                 className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   !isToday
-                    ? 'bg-amber-50 dark:bg-amber-500/20 border-amber-400 text-amber-800 dark:text-amber-300'
-                    : themeMode === 'light'
-                      ? 'bg-slate-50 border-slate-200 text-slate-800 hover:border-blue-400'
-                      : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-slate-500'
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                    : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-slate-500'
                 }`}
                 title="اضغط لتغيير التاريخ"
               >
-                <Calendar className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-emerald-500" />
+                <Calendar className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
                 <span>{formatArabicDateLine(activeDate)}</span>
-                {!isToday && <span className="text-[10px] text-amber-700 dark:text-amber-400">(تاريخ سابق)</span>}
+                {!isToday && <span className="text-[10px] text-amber-400">(تاريخ سابق)</span>}
               </button>
             )}
           </div>
 
-          <nav
-            className={`hidden md:flex items-center gap-6 text-xs font-bold ${
-              themeMode === 'light' ? 'text-slate-600' : 'text-slate-400'
-            }`}
-          >
+          <nav className="hidden md:flex items-center gap-6 text-xs font-bold text-slate-400">
             {navTabs.map((tab) => (
               <button
                 key={tab.id}
@@ -6046,17 +6002,13 @@ export default function App() {
                 onClick={() => handleNavTabClick(tab.id)}
                 className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors flex items-center gap-1.5 ${
                   activeTab === tab.id
-                    ? themeMode === 'light'
-                      ? 'border-blue-600 text-blue-700 font-extrabold'
-                      : 'border-emerald-400 text-white'
-                    : themeMode === 'light'
-                      ? 'border-transparent hover:text-slate-900'
-                      : 'border-transparent hover:text-slate-200'
+                    ? 'border-emerald-400 text-white'
+                    : 'border-transparent hover:text-slate-200'
                 }`}
               >
                 <span>{tab.emoji && <span className="ml-1">{tab.emoji}</span>}{tab.label}</span>
                 {!!tab.badgeCount && tab.badgeCount > 0 && (
-                  <span className="font-mono-num text-[11px] font-extrabold text-amber-600 dark:text-amber-500">
+                  <span className="font-mono-num text-[11px] font-extrabold text-amber-500">
                     ({tab.badgeCount})
                   </span>
                 )}
@@ -6067,13 +6019,13 @@ export default function App() {
               onClick={() => setAccountOpen(true)}
               className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors flex items-center gap-1.5 ${
                 cloudUser
-                  ? 'border-transparent text-blue-600 dark:text-emerald-500 hover:text-blue-700 dark:hover:text-emerald-400'
-                  : 'border-transparent hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'border-transparent text-emerald-500 hover:text-emerald-400'
+                  : 'border-transparent hover:text-slate-200'
               }`}
             >
               <span>{cloudUser ? 'حسابي' : 'الدخول'}</span>
               {pendingTeamCount > 0 && (
-                <span className="font-mono-num text-[11px] font-extrabold text-amber-600 dark:text-amber-500">
+                <span className="font-mono-num text-[11px] font-extrabold text-amber-500">
                   ({pendingTeamCount})
                 </span>
               )}
@@ -6089,33 +6041,12 @@ export default function App() {
                   onClick={() => void handleManualCloudRefresh(false)}
                   title="تحديث ومزامنة الغيابات من السحابة الآن"
                   aria-label="تحديث ومزامنة الغيابات من السحابة"
-                  className={`min-h-[36px] min-w-[36px] sm:px-2.5 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-extrabold transition-colors disabled:opacity-60 ${
-                    themeMode === 'light'
-                      ? 'bg-slate-100 border-slate-300 text-sky-700 hover:bg-slate-200'
-                      : 'bg-slate-900 border-slate-700 text-sky-300 hover:bg-slate-800'
-                  }`}
+                  className="min-h-[36px] min-w-[36px] sm:px-2.5 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-extrabold transition-colors disabled:opacity-60 bg-slate-900 border-slate-700 text-sky-300 hover:bg-slate-800"
                 >
                   <RefreshCw className={`w-4 h-4 shrink-0 ${cloudRefreshing ? 'animate-spin' : ''}`} />
                   <span className="hidden sm:inline">مزامنة</span>
                 </button>
               )}
-              <button
-                type="button"
-                onClick={toggleThemeMode}
-                title={themeMode === 'light' ? 'تفعيل الوضع الداكن' : 'تفعيل الوضع الفاتح'}
-                aria-label={themeMode === 'light' ? 'تفعيل الوضع الداكن' : 'تفعيل الوضع الفاتح'}
-                className={`min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center transition-colors ${
-                  themeMode === 'light'
-                    ? 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                    : 'bg-slate-900 border-slate-700 text-amber-300 hover:bg-slate-800'
-                }`}
-              >
-                {themeMode === 'light' ? (
-                  <Moon className="w-4 h-4 shrink-0" />
-                ) : (
-                  <Sun className="w-4 h-4 shrink-0" />
-                )}
-              </button>
               <div className="hidden sm:block">
                 <PWAInstallPrompt compact disableAutoOpen />
               </div>
@@ -6141,40 +6072,15 @@ export default function App() {
                   onClick={() => void handleManualCloudRefresh(false)}
                   title="تحديث ومزامنة الغيابات من السحابة الآن"
                   aria-label="تحديث ومزامنة الغيابات من السحابة"
-                  className={`min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center transition-colors disabled:opacity-60 ${
-                    themeMode === 'light'
-                      ? 'bg-slate-100 border-slate-300 text-sky-700 hover:bg-slate-200'
-                      : 'bg-slate-900 border-slate-700 text-sky-300 hover:bg-slate-800'
-                  }`}
+                  className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center transition-colors disabled:opacity-60 bg-slate-900 border-slate-700 text-sky-300 hover:bg-slate-800"
                 >
                   <RefreshCw className={`w-4 h-4 shrink-0 ${cloudRefreshing ? 'animate-spin' : ''}`} />
                 </button>
               )}
-              <button
-                type="button"
-                onClick={toggleThemeMode}
-                title={themeMode === 'light' ? 'تفعيل الوضع الداكن' : 'تفعيل الوضع الفاتح'}
-                aria-label={themeMode === 'light' ? 'تفعيل الوضع الداكن' : 'تفعيل الوضع الفاتح'}
-                className={`min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center transition-colors ${
-                  themeMode === 'light'
-                    ? 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
-                    : 'bg-slate-900 border-slate-700 text-amber-300 hover:bg-slate-800'
-                }`}
-              >
-                {themeMode === 'light' ? (
-                  <Moon className="w-4 h-4 shrink-0" />
-                ) : (
-                  <Sun className="w-4 h-4 shrink-0" />
-                )}
-              </button>
               <div className="hidden sm:block">
                 <PWAInstallPrompt compact disableAutoOpen />
               </div>
-              <div
-                className={`text-[11px] font-extrabold truncate max-w-[140px] ${
-                  themeMode === 'light' ? 'text-slate-700' : 'text-slate-300'
-                }`}
-              >
+              <div className="text-[11px] font-extrabold truncate max-w-[140px] text-slate-300">
                 {previewTeacher ? `أ. ${previewTeacher.name}` : cloudMember?.displayLabel}
               </div>
             </div>
@@ -6511,13 +6417,7 @@ export default function App() {
         )}
       </main>
 
-      <nav
-        className={`no-print md:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-md border-t ${
-          themeMode === 'light'
-            ? 'bg-white/95 border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]'
-            : 'bg-[#0b1120]/95 border-slate-800'
-        }`}
-      >
+      <nav className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-md border-t bg-[#0b1120]/95 border-slate-800">
         <div className="flex items-center h-14">
           {navTabs.map((tab) => {
             const Icon = tab.icon;

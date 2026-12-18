@@ -40,37 +40,23 @@ function enforceHttpsAndNoMixedContent(): void {
   }
 }
 
-export type ThemeMode = 'dark' | 'light';
+const THEME_STORAGE_KEYS = ['cem_theme_mode_v1', 'cem_theme_mode_v2'];
 
-const THEME_STORAGE_KEY = 'cem_theme_mode_v2';
-
-export function getThemeMode(): ThemeMode {
-  if (typeof window === 'undefined') return 'light';
-  try {
-    return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
-  } catch {
-    return 'light';
-  }
-}
-
-export function applyThemeMode(mode: ThemeMode): void {
+function initThemeMode(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const isLight = mode === 'light';
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, mode);
+    for (const key of THEME_STORAGE_KEYS) {
+      localStorage.removeItem(key);
+    }
   } catch {
     // ignore storage failures
   }
-  document.documentElement.classList.toggle('dark', !isLight);
-  document.documentElement.classList.toggle('light', isLight);
+  document.documentElement.classList.add('dark');
+  document.documentElement.classList.remove('light');
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', isLight ? '#f8fafc' : '#0b1120');
+    metaTheme.setAttribute('content', '#0b1120');
   }
-}
-
-function initThemeMode(): void {
-  applyThemeMode(getThemeMode());
 }
 
 enforceHttpsAndNoMixedContent();
