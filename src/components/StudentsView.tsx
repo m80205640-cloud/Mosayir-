@@ -3,6 +3,8 @@ import {
   ArrowLeftRight,
   CalendarDays,
   Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardPaste,
   Copy,
   Download,
@@ -94,6 +96,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   );
   const [newSupervisorInput, setNewSupervisorInput] = useState('');
   const [confirmDeleteSupId, setConfirmDeleteSupId] = useState<string | null>(null);
+  const [residenceSectionOpen, setResidenceSectionOpen] = useState(false);
 
   useEffect(() => {
     setSupervisorDrafts(state.supervisors.map((s) => s.name));
@@ -401,14 +404,34 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       )}
 
       <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 space-y-3">
-        <div>
-          <h2 className="text-base font-extrabold text-white">
-            ضبط صفة التلميذ (خارجي «خ» / نصف داخلي «ن»)
-          </h2>
-          <p className="text-xs font-semibold text-slate-400">
-            اضغط على زر الصفة بجانب أي تلميذ لتحويله بين خارجي ونصف داخلي في الجدول الرسمي
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={() => setResidenceSectionOpen((prev) => !prev)}
+          aria-expanded={residenceSectionOpen}
+          className="w-full flex items-center justify-between gap-3 text-right group"
+        >
+          <div className="min-w-0">
+            <h2 className="text-base font-extrabold text-white group-hover:text-sky-300 transition-colors">
+              ضبط صفة التلميذ (خارجي «خ» / نصف داخلي «ن»)
+            </h2>
+            <p className="text-xs font-semibold text-slate-400">
+              {residenceSectionOpen
+                ? 'اضغط على زر الصفة بجانب أي تلميذ لتحويله بين خارجي ونصف داخلي في الجدول الرسمي'
+                : `اضغط هنا لفتح قوائم الأقسام والتلاميذ (${state.classes.length} قسمًا · ${state.students.length} تلميذ)`}
+            </p>
+          </div>
+          <span className="min-h-[36px] px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-sky-300 flex items-center gap-1.5 shrink-0">
+            <span>{residenceSectionOpen ? 'إغلاق' : 'فتح القوائم'}</span>
+            {residenceSectionOpen ? (
+              <ChevronUp className="w-4 h-4 shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 shrink-0" />
+            )}
+          </span>
+        </button>
+
+        {residenceSectionOpen && (
+          <>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
           <select
@@ -627,6 +650,8 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
             </div>
           ))}
         </div>
+          </>
+        )}
       </div>
 
       {Object.keys(state.archivedStudents || {}).length > 0 && (

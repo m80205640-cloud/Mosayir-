@@ -12,7 +12,6 @@ import {
   MapPin,
   Pencil,
   RefreshCw,
-  RotateCcw,
   Search,
   SlidersHorizontal,
   UserCheck,
@@ -46,6 +45,7 @@ import {
   normalizeArabicText,
   resolveAbsencePeriods,
   resolveRooms,
+  resolveTeachers,
   type TeacherDutyStatus,
 } from '../utils/attendanceLogic';
 import { QuickSlotEditModal } from './QuickSlotEditModal';
@@ -97,6 +97,8 @@ interface CaptureViewProps {
   canManageRoomsAndSchedules?: boolean;
   teacherDuty?: TeacherDutyStatus | null;
   teacherRoomsToggleSignal?: number;
+  registerBackHandler?: (fn: (() => boolean) | null) => void;
+  onEnsureBackGuard?: () => void;
   onTeacherClassOverrideChange?: (classId: string | null) => void;
   onSelectClass: (classId: string) => void;
   onToggleStudentAbsence: (
@@ -144,9 +146,10 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   canManageRoomsAndSchedules = true,
   teacherDuty = null,
   teacherRoomsToggleSignal = 0,
+  registerBackHandler,
+  onEnsureBackGuard,
   onTeacherClassOverrideChange,
   onSelectClass,
-  onToggleStudentAbsence,
   onToggleStudentPeriod,
   onToggleTeacherInRoom,
   onUpdateAbsenceDetails,
@@ -164,7 +167,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   const isTeacherRestricted = !!teacherDuty;
   const recordingLocked = !canRecordStudentAbsences || (!!teacherDuty && !teacherDuty.isWithinDuty);
   const [browseMode, setBrowseMode] = useState<'rooms' | 'classes'>('rooms');
-  const [captureMode, setCaptureMode] = useState<'period' | 'full'>('period');
   const [periodIndex, setPeriodIndex] = useState<number>(getDefaultPeriodIndex);
   const [livePeriodIndex, setLivePeriodIndex] = useState<number>(getDefaultPeriodIndex);
   const [autoPeriodSync, setAutoPeriodSync] = useState<boolean>(true);
@@ -182,7 +184,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   const [expandedStudentIds, setExpandedStudentIds] = useState<Record<string, boolean>>({});
   const [quickSearchOpen, setQuickSearchOpen] = useState<boolean>(false);
   const [quickSearchQuery, setQuickSearchQuery] = useState<string>('');
-  const [quickSearchShift, setQuickSearchShift] = useState<'current_period' | ShiftType>('current_period');
   const [teacherRoomAnimKey, setTeacherRoomAnimKey] = useState<number>(0);
   const lastTeacherInitKeyRef = useRef<string>('');
   const lastToggleSignalRef = useRef<number>(teacherRoomsToggleSignal);
@@ -221,6 +222,33 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
     }
   }, [teacherRoomsToggleSignal, teacherDuty]);
 
+  // Register hardware/browser back handler for CaptureView overlays and mobile room view
+  useEffect(() => {
+    if (!registerBackHandler) return;
+    registerBackHandler(() => {
+      if (quickSearchOpen) {
+        setQuickSearchOpen(false);
+        return true;
+      }
+      if (quickEditOpen) {
+        setQuickEditOpen(false);
+        return true;
+      }
+      if (showMobileDetail) {
+        setShowMobileDetail(false);
+        return true;
+      }
+      return false;
+    });
+    return () => registerBackHandler(null);
+  }, [registerBackHandler, quickSearchOpen, quickEditOpen, showMobileDetail]);
+
+  useEffect(() => {
+    if (quickSearchOpen || quickEditOpen || showMobileDetail) {
+      onEnsureBackGuard?.();
+    }
+  }, [quickSearchOpen, quickEditOpen, showMobileDetail, onEnsureBackGuard]);
+
   // Auto-open the live expected room immediately when teacher opens app (or owner enters preview)
   useEffect(() => {
     if (!teacherDuty) {
@@ -229,7 +257,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
       onTeacherClassOverrideChange?.(null);
       return;
     }
-    if (captureMode !== 'period') setCaptureMode('period');
     if (browseMode !== 'rooms') setBrowseMode('rooms');
 
     const initKey = `${teacherDuty.teacher.id}::${activeDate}`;
@@ -280,7 +307,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   }, [
     teacherDuty,
     activeDate,
-    captureMode,
     browseMode,
     periodIndex,
     onSelectClass,
@@ -633,11 +659,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   const defaultNewHours = useMemo(
     () => (effectiveClassId ? getClassScheduledHours(effectiveClassId, activeDate, shift, state) : 4),
     [effectiveClassId, activeDate, shift, state]
-  );
-
-  const fullDayHours = useMemo(
-    () => (effectiveClassId ? getClassScheduledHours(effectiveClassId, activeDate, 'full', state) : 7),
-    [effectiveClassId, activeDate, state]
   );
 
   const filteredClasses = useMemo(() => {
@@ -1167,12 +1188,12 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
 
             {/* Section 1: ALL Recorded Absentees in this Class (Current Period, Earlier Today & Yesterday) - Always FIRST at Top */}
             {yesterdayPinnedList.length > 0 && (
-              <section className="teacher-stagger-2 rounded-2xl bg-[#0f172a] border border-rose-500/55 p-3 sm:p-3.5 space-y-2.5 shadow-lg">
+              <section className="teacher-stagger-2 rounded-2xl bg-gradient-to-br from-indigo-950/95 via-[#131c4e]/95 to-slate-950 border border-rose-400/75 p-3.5 sm:p-4 space-y-2.5 shadow-[0_0_24px_-6px_rgba(244,63,94,0.35)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-extrabold text-rose-200 flex items-center gap-1.5">
-                    <span aria-hidden="true">🚨</span>
+                  <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e] shrink-0" />
                     <span>
-                      التلاميذ الغائبون المسجّلون ({totalActivePinnedCount})
+                      غائبو الأمس والآن ({totalActivePinnedCount})
                     </span>
                   </h3>
 
@@ -1194,21 +1215,19 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                           'success'
                         );
                       }}
-                      className="tactile-press min-h-[38px] px-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold flex items-center gap-1 whitespace-nowrap shrink-0 shadow-sm"
                     >
-                      <UserCheck className="w-3.5 h-3.5 shrink-0" />
                       <span>تبرير الكل ({totalActivePinnedCount})</span>
                     </button>
                   )}
                 </div>
 
-                <div className="divide-y divide-white/10 border border-rose-500/35 rounded-xl overflow-hidden">
+                <div className="space-y-2">
                   {yesterdayPinnedList.map(
                     ({
                       student,
                       num,
                       originType,
-                      isAbsentInCurrentPeriod,
                       streakDays,
                       firstAbsenceDate,
                       earlierPeriodLabels,
@@ -1221,43 +1240,26 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                       return (
                         <div
                           key={student.id}
-                          className="px-3 py-2.5 flex flex-col gap-2 transition-colors duration-200 bg-rose-600/35"
+                          className="rounded-2xl bg-[#0b1338]/90 border border-white/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 transition-colors duration-200"
                         >
-                          <div className="flex items-start gap-2.5 min-w-0 w-full">
-                            <span className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold font-mono-num shrink-0 mt-0.5 bg-rose-500 text-white">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <span className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold font-mono-num shrink-0 bg-rose-500 text-white shadow-sm">
                               {num}
                             </span>
 
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-sm sm:text-[15px] font-extrabold text-white leading-snug break-words">
-                                  {student.name}
-                                </span>
-                                <span className="text-[11px] font-bold font-mono-num px-1.5 py-0.5 rounded-md shrink-0 bg-rose-950/75 text-rose-200 border border-rose-400/40">
-                                  {originType === 'yesterday'
-                                    ? `ممدّد ${elapsedDays}ي${earlierPeriodLabels ? ` · ${earlierPeriodLabels}` : ''}`
-                                    : earlierPeriodLabels || `ح${periodIndex + 1}`}
-                                </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-sm sm:text-[15px] font-extrabold text-white leading-snug break-words">
+                                {student.name}
+                              </div>
+                              <div className="text-[11px] font-bold font-mono-num text-rose-200/85">
+                                {originType === 'yesterday'
+                                  ? `ممدّد ${elapsedDays}ي${earlierPeriodLabels ? ` · ${earlierPeriodLabels}` : ''}`
+                                  : earlierPeriodLabels || `ح${periodIndex + 1}`}
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-end gap-1.5 w-full pt-0.5">
-                            {isAbsentInCurrentPeriod && originType !== 'yesterday' && (
-                              <button
-                                type="button"
-                                disabled={recordingLocked}
-                                onClick={() => {
-                                  if (recordingLocked) return;
-                                  triggerHaptic(12);
-                                  onToggleStudentPeriod(student, periodIndex);
-                                }}
-                                className="tactile-press min-h-[34px] px-2.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed text-rose-100 border border-rose-400/45 text-[11px] font-extrabold flex items-center gap-1 whitespace-nowrap"
-                              >
-                                <RotateCcw className="w-3 h-3 shrink-0" />
-                                <span>تراجع ح{periodIndex + 1}</span>
-                              </button>
-                            )}
+                          <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
                               disabled={recordingLocked}
@@ -1272,9 +1274,8 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                                   onNotify(`تم تبرير غياب ${student.name} ✓`, 'success');
                                 }
                               }}
-                              className="tactile-press min-h-[34px] px-3 rounded-lg bg-emerald-400 hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 shadow-sm"
+                              className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 shadow-sm"
                             >
-                              <UserCheck className="w-3.5 h-3.5 shrink-0" />
                               <span>مبرّر</span>
                             </button>
                           </div>
@@ -1441,16 +1442,16 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                           type="button"
                           disabled={recordingLocked}
                           onClick={toggleRow}
-                          className={`tactile-press min-h-[38px] min-w-[74px] px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-45 disabled:cursor-not-allowed ${
+                          className={`tactile-press min-h-[38px] min-w-[78px] px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 disabled:opacity-45 disabled:cursor-not-allowed ${
                             isAbsentThisPeriod
-                              ? 'bg-rose-500 hover:bg-rose-400 text-white shadow-sm'
+                              ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm'
                               : 'bg-slate-800 hover:bg-rose-500 text-white border border-sky-400/35'
                           }`}
                         >
                           {isAbsentThisPeriod ? (
                             <>
-                              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                              <span>تراجع</span>
+                              <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                              <span>حاضر ✓</span>
                             </>
                           ) : (
                             <>
@@ -1558,38 +1559,12 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   setQuickSearchOpen(true);
                 }}
                 className="min-h-[38px] px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                title="بحث شامل عن قاعة أو تلميذ أو أستاذ"
               >
                 <Search className="w-4 h-4 shrink-0" />
-                <span>بحث سريع عن تلميذ</span>
+                <span>بحث شامل</span>
               </button>
             )}
-
-            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setCaptureMode('period')}
-                className={`min-h-[38px] px-2.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors font-mono-num ${
-                  captureMode === 'period'
-                    ? 'bg-sky-500 text-slate-950'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                حصة بحصة (ح{periodIndex + 1})
-              </button>
-              {!isTeacherRestricted && (
-                <button
-                  type="button"
-                  onClick={() => setCaptureMode('full')}
-                  className={`min-h-[38px] px-2.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
-                    captureMode === 'full'
-                      ? 'bg-sky-500 text-slate-950'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  كامل اليوم
-                </button>
-              )}
-            </div>
 
             <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-xl">
               <button
@@ -1624,8 +1599,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
           </div>
         </div>
 
-        {(browseMode === 'rooms' || captureMode === 'period') && (
-          <div className="flex flex-col gap-2 pt-2.5 border-t border-slate-800/80">
+        <div className="flex flex-col gap-2 pt-2.5 border-t border-slate-800/80">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs sm:text-sm font-bold text-slate-300">
                 {browseMode === 'rooms'
@@ -1680,6 +1654,9 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
             <div className="w-full grid grid-cols-8 gap-1.5">
               {PERIODS.map((p) => {
                 const isLive = isViewingToday && livePeriodIndex === p.index;
+                const hasPeriodAbsence = Object.values(record.studentAbsences).some(
+                  (a) => !a.justified && !!resolveAbsencePeriods(a, activeDate, state)[p.index]
+                );
                 return (
                   <button
                     key={p.index}
@@ -1689,7 +1666,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                       setLetterFilter('');
                       setAutoPeriodSync(isViewingToday && p.index === getDefaultPeriodIndex());
                     }}
-                    className={`min-h-[42px] px-1 rounded-xl text-xs sm:text-sm font-extrabold font-mono-num border flex items-center justify-center gap-1 transition-colors ${
+                    className={`relative min-h-[42px] px-1 rounded-full text-xs sm:text-sm font-extrabold font-mono-num border flex items-center justify-center gap-1 transition-colors ${
                       periodIndex === p.index
                         ? 'bg-sky-500 border-sky-400 text-slate-950'
                         : isLive
@@ -1698,12 +1675,17 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                     }`}
                   >
                     <span>ح{p.index + 1}</span>
+                    {hasPeriodAbsence && (
+                      <span
+                        className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_6px_#f43f5e]"
+                        aria-hidden="true"
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
-          </div>
-        )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -1728,7 +1710,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   لا توجد قاعة مبرمجة لك في الحصة ح{periodIndex + 1}.
                 </div>
               ) : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2.5 pt-1">
                   {visibleRooms.map((room) => {
                     const sessions = roomMap[room] || [];
                     const isActive = room === selectedRoom;
@@ -1746,7 +1728,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                     const roomPeriodChecks = sessions
                       .map((s) => record.periodChecks?.[`${s.classId}::${periodIndex}`])
                       .filter((x): x is NonNullable<typeof x> => !!x);
-                    const roomPeriodCheck = roomPeriodChecks[0];
                     const isCheckedInThisPeriod =
                       sessions.length > 0 && roomPeriodChecks.length === sessions.length;
                     const isDayChecked =
@@ -1756,81 +1737,93 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                           !!record.classChecked[s.classId] ||
                           !!record.periodChecks?.[`${s.classId}::${periodIndex}`]
                       );
-                    const recordedByOther =
-                      !!roomPeriodCheck &&
-                      (!currentUserUid || roomPeriodCheck.checkedByUid !== currentUserUid);
+                    const hasAbsenceHighlight = roomAbsentInPeriod > 0;
+                    const isCheckedVisual = !hasAbsenceHighlight && (isCheckedInThisPeriod || isDayChecked);
+                    const badgeAbsCount = roomAbsentInPeriod > 0 ? roomAbsentInPeriod : roomAbsentOther;
+                    const subjVisual = sessions[0]?.subject
+                      ? getSubjectVisualMeta(sessions[0].subject)
+                      : null;
 
                     return (
                       <button
                         key={room}
                         type="button"
                         onClick={() => openRoom(room)}
-                        className={`min-h-[82px] p-2.5 rounded-xl border text-right transition-colors flex flex-col justify-between ${
-                          isActive
-                            ? 'bg-sky-950/60 border-2 border-sky-400 text-white shadow-sm'
-                            : isEmpty
-                              ? 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                              : isCheckedInThisPeriod
-                                ? 'bg-emerald-950/50 border-2 border-emerald-400/80 text-white hover:border-emerald-300'
-                                : isDayChecked
-                                  ? 'bg-emerald-950/25 border-emerald-500/60 text-white hover:border-emerald-400'
-                                  : roomAbsentInPeriod > 0
-                                    ? 'bg-slate-900 border-rose-500/75 text-white hover:border-rose-400'
-                                    : roomAbsentOther > 0
-                                      ? 'bg-slate-900 border-amber-500/45 text-white hover:border-amber-400'
-                                      : 'bg-slate-900 border-slate-700 text-white hover:border-slate-500'
+                        className={`relative min-h-[106px] p-2.5 pt-3 rounded-2xl border text-right transition-all flex flex-col justify-between ${
+                          hasAbsenceHighlight
+                            ? isActive
+                              ? 'bg-rose-950/50 border-2 border-rose-400 text-white shadow-md'
+                              : 'bg-rose-950/35 border-2 border-rose-500 text-white hover:border-rose-400'
+                            : isCheckedVisual
+                              ? isActive
+                                ? 'bg-emerald-950/45 border-2 border-emerald-300 text-white shadow-md'
+                                : 'bg-emerald-950/30 border-2 border-emerald-400 text-white hover:border-emerald-300'
+                              : isActive
+                                ? 'bg-sky-950/50 border-2 border-sky-400 text-white shadow-sm'
+                                : isEmpty
+                                  ? 'bg-[#0d1016] border-slate-800/80 text-slate-500 hover:border-slate-700'
+                                  : roomAbsentOther > 0
+                                    ? 'bg-[#161920] border-amber-500/50 text-white hover:border-amber-400'
+                                    : 'bg-[#161920] border-slate-800 text-white hover:border-slate-600'
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-1 w-full">
-                          <span className="text-sm font-extrabold truncate text-white">
+                        {badgeAbsCount > 0 && (hasAbsenceHighlight || !isCheckedVisual) ? (
+                          <span
+                            className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-rose-500 text-white font-mono-num text-[11px] font-extrabold flex items-center justify-center shadow-md"
+                            title={`غيابات الحصة: ${badgeAbsCount}`}
+                          >
+                            {badgeAbsCount}
+                          </span>
+                        ) : isCheckedVisual ? (
+                          <span
+                            className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md"
+                            aria-label="تم فحص القاعة"
+                          >
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          </span>
+                        ) : null}
+
+                        <div className="flex items-center justify-between gap-1.5 w-full">
+                          <span
+                            className="w-7 h-7 rounded-lg flex items-center justify-center text-sm shrink-0 border"
+                            style={
+                              subjVisual
+                                ? {
+                                    backgroundColor: subjVisual.bgTintDark,
+                                    borderColor: `${subjVisual.hex}55`,
+                                  }
+                                : {
+                                    backgroundColor: '#0f172a',
+                                    borderColor: '#1e293b',
+                                  }
+                            }
+                            title={sessions[0]?.subject || room}
+                            aria-hidden="true"
+                          >
+                            {subjVisual ? (
+                              subjVisual.emoji
+                            ) : (
+                              <DoorOpen className="w-3.5 h-3.5 text-sky-400" />
+                            )}
+                          </span>
+                          <span className="text-xs font-bold text-slate-300 truncate">
                             {room}
                           </span>
-                          {(isCheckedInThisPeriod || isDayChecked) && (
-                            <Check
-                              className="w-4 h-4 text-emerald-400 shrink-0"
-                              aria-label="تم الفحص في هذه الحصة"
-                            />
-                          )}
                         </div>
 
                         {isEmpty ? (
-                          <span className="text-[11px] font-semibold text-slate-400">
-                            فارغة حاليًا
+                          <span className="text-xs font-semibold text-slate-500 text-center w-full py-2">
+                            فارغة
                           </span>
                         ) : (
-                          <div className="space-y-0.5">
-                            <div className="flex items-center justify-between gap-1 text-sm font-extrabold font-mono-num text-sky-200">
-                              <span className="truncate">{sessions.map((s) => s.classId).join(' + ')}</span>
-                              {roomAbsentInPeriod > 0 ? (
-                                <span
-                                  className="text-[10px] font-extrabold text-rose-200 bg-rose-500/20 border border-rose-500/45 px-1.5 py-0.5 rounded-md shrink-0"
-                                  title={`غيابات الحصة ح${periodIndex + 1}`}
-                                >
-                                  {roomAbsentInPeriod} غياب
-                                </span>
-                              ) : roomAbsentOther > 0 ? (
-                                <span
-                                  className="text-[10px] font-bold text-amber-300/90 shrink-0"
-                                  title="غياب ممتد أو مسجل في حصة أخرى اليوم"
-                                >
-                                  سابق: {roomAbsentOther}
-                                </span>
-                              ) : null}
+                          <>
+                            <div className="text-lg sm:text-xl font-extrabold font-mono-num text-white text-center tracking-tight leading-tight py-0.5 truncate">
+                              {sessions.map((s) => s.classId).join(' + ')}
                             </div>
-                            {roomPeriodCheck ? (
-                              <div
-                                className={`text-[10px] font-extrabold truncate ${
-                                  recordedByOther ? 'text-cyan-300' : 'text-emerald-300'
-                                }`}
-                              >
-                                تم الفحص ح{periodIndex + 1} · {roomPeriodCheck.checkedByName}
-                              </div>
-                            ) : (
-                              <div className="text-[11px] font-semibold text-slate-300 truncate">
-                                {sessions[0]?.teacherName}
-                              </div>
-                            )}
-                          </div>
+                            <div className="text-[11px] font-semibold text-slate-400 truncate w-full text-right">
+                              {sessions[0]?.teacherName}
+                            </div>
+                          </>
                         )}
                       </button>
                     );
@@ -1898,7 +1891,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                 </div>
               )}
 
-              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2.5 pt-1">
                 {filteredClasses.map((c) => {
                   const classAbsences = Object.values(record.studentAbsences).filter(
                     (a) => a.classId === c && !a.justified
@@ -1909,6 +1902,9 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   const classAbsentOther = Math.max(0, classAbsences.length - classAbsentInPeriod);
                   const classPeriodCheck = record.periodChecks?.[`${c}::${periodIndex}`];
                   const classChecked = !!record.classChecked[c] || !!classPeriodCheck;
+                  const hasAbsenceHighlight = classAbsentInPeriod > 0;
+                  const isCheckedVisual = !hasAbsenceHighlight && classChecked;
+                  const badgeAbsCount = classAbsentInPeriod > 0 ? classAbsentInPeriod : classAbsentOther;
                   return (
                     <button
                       key={c}
@@ -1920,50 +1916,44 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                         setShowMobileDetail(true);
                         warnIfPeriodAlreadyRecorded(c, periodIndex);
                       }}
-                      className={`min-h-[64px] p-2.5 rounded-xl border text-right transition-all flex flex-col justify-between ${
-                        c === effectiveClassId
-                          ? 'bg-sky-500/20 border-sky-400 text-white'
-                          : classPeriodCheck
-                            ? 'bg-emerald-950/50 border-2 border-emerald-400/80 text-white'
-                            : classChecked
-                              ? 'bg-emerald-950/30 border-emerald-500/55 text-white'
-                              : classAbsentInPeriod > 0
-                                ? 'bg-rose-950/35 border-rose-500/65 text-white'
-                                : classAbsentOther > 0
-                                  ? 'bg-slate-900 border-amber-500/45 text-white'
-                                  : 'bg-slate-900 border-slate-700 text-white hover:border-slate-500'
+                      className={`relative min-h-[72px] p-2.5 rounded-2xl border text-right transition-all flex flex-col justify-between ${
+                        hasAbsenceHighlight
+                          ? c === effectiveClassId
+                            ? 'bg-rose-950/50 border-2 border-rose-400 text-white'
+                            : 'bg-rose-950/35 border-2 border-rose-500 text-white hover:border-rose-400'
+                          : isCheckedVisual
+                            ? c === effectiveClassId
+                              ? 'bg-emerald-950/45 border-2 border-emerald-300 text-white'
+                              : 'bg-emerald-950/30 border-2 border-emerald-400 text-white hover:border-emerald-300'
+                            : c === effectiveClassId
+                              ? 'bg-sky-500/20 border-2 border-sky-400 text-white'
+                              : classAbsentOther > 0
+                                ? 'bg-[#161920] border-amber-500/50 text-white'
+                                : 'bg-[#161920] border-slate-800 text-white hover:border-slate-600'
                       }`}
                     >
-                      <div className="flex items-center justify-between w-full gap-1">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-sm font-extrabold font-mono-num">{c}</span>
-                          {classAbsentInPeriod > 0 ? (
-                            <span
-                              className="text-[10px] font-extrabold text-rose-200 bg-rose-500/20 border border-rose-500/45 px-1.5 py-0.5 rounded-md font-mono-num shrink-0"
-                              title={`غيابات الحصة ح${periodIndex + 1}`}
-                            >
-                              {classAbsentInPeriod} غياب
-                            </span>
-                          ) : classAbsentOther > 0 ? (
-                            <span
-                              className="text-[10px] font-bold text-amber-300/90 font-mono-num shrink-0"
-                              title="غياب ممتد أو مسجل في حصة أخرى اليوم"
-                            >
-                              سابق: {classAbsentOther}
-                            </span>
-                          ) : null}
-                        </div>
-                        {classChecked && <Check className="w-4 h-4 text-emerald-400 shrink-0" />}
-                      </div>
-                      {classPeriodCheck ? (
-                        <span className="text-[10px] font-bold text-emerald-300 truncate">
-                          تم الفحص ح{periodIndex + 1} · {classPeriodCheck.checkedByName}
+                      {badgeAbsCount > 0 && (hasAbsenceHighlight || !isCheckedVisual) ? (
+                        <span
+                          className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-rose-500 text-white font-mono-num text-[11px] font-extrabold flex items-center justify-center shadow-md"
+                          title={`غيابات الحصة: ${badgeAbsCount}`}
+                        >
+                          {badgeAbsCount}
                         </span>
-                      ) : (
-                        <span className="text-[11px] font-semibold text-slate-400 font-mono-num">
-                          {(studentsByClass.get(c) || []).length} تلميذ
+                      ) : isCheckedVisual ? (
+                        <span
+                          className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md"
+                          aria-label="تم الفحص"
+                        >
+                          <Check className="w-3.5 h-3.5 stroke-[3]" />
                         </span>
-                      )}
+                      ) : null}
+
+                      <span className="text-base font-extrabold font-mono-num text-white">
+                        {c}
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-400 font-mono-num">
+                        {(studentsByClass.get(c) || []).length} تلميذ
+                      </span>
                     </button>
                   );
                 })}
@@ -2032,10 +2022,10 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                     setQuickSearchOpen(true);
                   }}
                   className="min-h-[40px] px-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-extrabold flex items-center gap-1 whitespace-nowrap transition-colors"
-                  title="بحث سريع عن أي تلميذ من جميع الأقسام"
+                  title="بحث شامل عن قاعة أو تلميذ أو أستاذ"
                 >
                   <Search className="w-3.5 h-3.5 shrink-0" />
-                  <span>بحث تلميذ</span>
+                  <span>بحث شامل</span>
                 </button>
               )}
 
@@ -2074,12 +2064,15 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   : 'bg-slate-950/80 border-slate-800'
               }`}
             >
-              <div className="min-w-0">
-                <div className="text-sm font-extrabold text-white truncate">
-                  الأستاذ: {activeSession.teacherName}
-                </div>
-                <div className="text-xs font-semibold text-slate-400">
-                  {activeSession.subject} · الحصة ح{periodIndex + 1}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <SubjectEmblem subject={activeSession.subject} size="sm" />
+                <div className="min-w-0">
+                  <div className="text-sm font-extrabold text-white truncate">
+                    الأستاذ: {activeSession.teacherName}
+                  </div>
+                  <div className="text-xs font-semibold text-slate-400">
+                    {activeSession.subject} · الحصة ح{periodIndex + 1}
+                  </div>
                 </div>
               </div>
               {canManageStaffAbsences ? (
@@ -2216,12 +2209,12 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
             <>
               {/* Staff View Section 1: ALL Recorded Absentees (Current Period, Earlier Today & Yesterday) ALWAYS at the very top */}
               {yesterdayPinnedList.length > 0 && (
-                <div className="bg-rose-950/45 border border-rose-500/70 rounded-2xl p-3 space-y-2.5 shadow-lg">
+                <div className="rounded-2xl bg-gradient-to-br from-indigo-950/95 via-[#131c4e]/95 to-slate-950 border border-rose-400/75 p-3.5 sm:p-4 space-y-2.5 shadow-[0_0_24px_-6px_rgba(244,63,94,0.35)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-sm font-extrabold text-rose-200 flex items-center gap-1.5">
-                      <span aria-hidden="true">🚨</span>
+                    <h4 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e] shrink-0" />
                       <span>
-                        أولاً: التلاميذ الغائبون المسجّلون الآن والأمس ({totalActivePinnedCount})
+                        غائبو الأمس والآن ({totalActivePinnedCount})
                       </span>
                     </h4>
                     {totalActivePinnedCount > 1 && !recordingLocked && (
@@ -2241,21 +2234,19 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                             'success'
                           );
                         }}
-                        className="tactile-press min-h-[38px] px-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap"
+                        className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap shadow-sm"
                       >
-                        <UserCheck className="w-4 h-4" />
                         <span>تبرير الكل ({totalActivePinnedCount})</span>
                       </button>
                     )}
                   </div>
 
-                  <div className="divide-y divide-white/10 border border-rose-500/40 rounded-xl overflow-hidden">
+                  <div className="space-y-2">
                     {yesterdayPinnedList.map(
                       ({
                         student,
                         num,
                         originType,
-                        isAbsentInCurrentPeriod,
                         streakDays,
                         firstAbsenceDate,
                         earlierPeriodLabels,
@@ -2271,43 +2262,26 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                         return (
                           <div
                             key={student.id}
-                            className="px-3 py-2.5 transition-colors bg-rose-600/35"
+                            className="rounded-2xl bg-[#0b1338]/90 border border-white/10 px-3 py-2.5 transition-colors"
                           >
-                            <div className="flex flex-col gap-2">
-                              <div className="flex items-start gap-2.5 min-w-0 w-full">
-                                <span className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold font-mono-num shrink-0 mt-0.5 bg-rose-500 text-white">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <span className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold font-mono-num shrink-0 bg-rose-500 text-white shadow-sm">
                                   {num}
                                 </span>
-                                <div className="min-w-0 flex-1 space-y-1">
-                                  <div className="flex flex-wrap items-center gap-1.5">
-                                    <span className="text-sm sm:text-[15px] font-extrabold text-white leading-snug break-words">
-                                      {student.name}
-                                    </span>
-                                    <span className="text-[11px] font-bold font-mono-num px-1.5 py-0.5 rounded-md shrink-0 bg-rose-950/75 text-rose-200 border border-rose-400/40">
-                                      {originType === 'yesterday'
-                                        ? `ممدّد ${elapsedDays}ي${earlierPeriodLabels ? ` · ${earlierPeriodLabels}` : ''}`
-                                        : earlierPeriodLabels || `ح${periodIndex + 1}`}
-                                    </span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="text-sm sm:text-[15px] font-extrabold text-white leading-snug break-words">
+                                    {student.name}
+                                  </div>
+                                  <div className="text-[11px] font-bold font-mono-num text-rose-200/85">
+                                    {originType === 'yesterday'
+                                      ? `ممدّد ${elapsedDays}ي${earlierPeriodLabels ? ` · ${earlierPeriodLabels}` : ''}`
+                                      : earlierPeriodLabels || `ح${periodIndex + 1}`}
                                   </div>
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap items-center justify-end gap-1.5 w-full pt-0.5">
-                                {isAbsentInCurrentPeriod && originType !== 'yesterday' && (
-                                  <button
-                                    type="button"
-                                    disabled={recordingLocked}
-                                    onClick={() => {
-                                      if (recordingLocked) return;
-                                      triggerHaptic(12);
-                                      onToggleStudentPeriod(student, periodIndex);
-                                    }}
-                                    className="tactile-press min-h-[34px] px-2.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed text-rose-100 border border-rose-400/45 text-[11px] font-extrabold flex items-center gap-1 whitespace-nowrap"
-                                  >
-                                    <RotateCcw className="w-3 h-3 shrink-0" />
-                                    <span>تراجع ح{periodIndex + 1}</span>
-                                  </button>
-                                )}
+                              <div className="flex items-center gap-1.5 shrink-0">
                                 <button
                                   type="button"
                                   disabled={recordingLocked}
@@ -2327,9 +2301,8 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                                       );
                                     }
                                   }}
-                                  className="tactile-press min-h-[34px] px-3 rounded-lg bg-emerald-400 hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1 whitespace-nowrap"
+                                  className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 text-xs font-extrabold flex items-center justify-center whitespace-nowrap shadow-sm"
                                 >
-                                  <UserCheck className="w-3.5 h-3.5 shrink-0" />
                                   <span>مبرّر</span>
                                 </button>
 
@@ -2337,13 +2310,12 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                                   type="button"
                                   onClick={() => toggleStudentDetails(student.id)}
                                   title="تفاصيل"
-                                  className={`tactile-press min-h-[34px] px-2.5 rounded-lg border text-[11px] font-bold flex items-center gap-1 shrink-0 ${
+                                  className={`tactile-press min-h-[38px] px-3 rounded-xl border text-xs font-bold flex items-center gap-1 shrink-0 ${
                                     isExpanded
                                       ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                                      : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
+                                      : 'bg-slate-800/85 border-slate-600/80 text-slate-200 hover:bg-slate-700'
                                   }`}
                                 >
-                                  <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
                                   <span>تفاصيل</span>
                                 </button>
                               </div>
@@ -2561,8 +2533,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                     const entryPeriods =
                       isAbsent && entry ? resolveAbsencePeriods(entry, activeDate, state) : null;
                     const isAbsentInCurrentPeriod = !!(entryPeriods && entryPeriods[periodIndex]);
-                    const isActiveForMode =
-                      captureMode === 'period' ? isAbsentInCurrentPeriod : isAbsent;
                     const streak = isAbsent
                       ? getAbsenceChainInfo(state.dailyRecords, activeDate, student.id)
                           .consecutiveSchoolDays
@@ -2574,19 +2544,12 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                         return;
                       }
                       triggerHaptic(14);
-                      if (captureMode === 'period') {
-                        onToggleStudentPeriod(student, periodIndex);
-                        if (!isAbsentInCurrentPeriod) {
-                          onNotify(
-                            `تم تسجيل غياب ${student.name} (ح${periodIndex + 1}) ✓`,
-                            'success'
-                          );
-                        }
-                      } else {
-                        onToggleStudentAbsence(student, 'full', fullDayHours);
-                        if (!isAbsent) {
-                          onNotify(`تم تسجيل ${student.name} غائبًا (يوم كامل) ✓`, 'success');
-                        }
+                      onToggleStudentPeriod(student, periodIndex);
+                      if (!isAbsentInCurrentPeriod) {
+                        onNotify(
+                          `تم تسجيل غياب ${student.name} (ح${periodIndex + 1}) ✓`,
+                          'success'
+                        );
                       }
                     };
 
@@ -2664,22 +2627,17 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                               disabled={recordingLocked}
                               onClick={handlePrimaryToggle}
                               className={`min-h-[44px] min-w-[78px] sm:min-w-[88px] px-2.5 sm:px-3 rounded-xl text-xs font-extrabold font-mono-num flex items-center justify-center gap-1.5 shrink-0 transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
-                                isActiveForMode
-                                  ? 'bg-rose-500 hover:bg-rose-600 text-white'
+                                isAbsentInCurrentPeriod
+                                  ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
                                   : isAbsent
                                     ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50'
-                                    : 'bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-white border border-slate-700'
+                                    : 'bg-slate-800 hover:bg-rose-500 text-white border border-slate-700'
                               }`}
                             >
-                              {isActiveForMode ? (
+                              {isAbsentInCurrentPeriod ? (
                                 <>
-                                  <RotateCcw className="w-3.5 h-3.5" />
-                                  <span>تراجع</span>
-                                </>
-                              ) : captureMode === 'period' ? (
-                                <>
-                                  <UserX className="w-3.5 h-3.5" />
-                                  <span>غائب ح{periodIndex + 1}</span>
+                                  <UserCheck className="w-3.5 h-3.5" />
+                                  <span>حاضر ✓</span>
                                 </>
                               ) : (
                                 <>
@@ -2936,10 +2894,11 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               <div>
                 <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
                   <Search className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>بحث سريع لتسجيل تلميذ غائب</span>
+                  <span>بحث شامل (تلميذ · قاعة · أستاذ)</span>
                 </h3>
                 <p className="text-[11px] font-semibold text-slate-400">
-                  ابحث بالاسم أو اللقب من أي قسم وسجّل غيابه بضغطة واحدة.
+                  تظهر القاعة والقسم والمادة والأستاذ في الحصة{' '}
+                  <span className="font-mono-num text-sky-300">ح{periodIndex + 1}</span> مع تسجيل الغياب مباشرة.
                 </p>
               </div>
               <button
@@ -2951,7 +2910,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               </button>
             </div>
 
-            <div className="p-3.5 space-y-2.5 border-b border-slate-800">
+            <div className="p-3.5 border-b border-slate-800">
               <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -2959,155 +2918,388 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   autoFocus
                   value={quickSearchQuery}
                   onChange={(e) => setQuickSearchQuery(e.target.value)}
-                  placeholder="اكتب اسم أو لقب التلميذ..."
+                  placeholder="ابحث باسم تلميذ، أو أستاذ، أو رقم قاعة أو قسم..."
                   className="w-full min-h-[44px] pr-9 pl-3 bg-slate-950 border border-slate-700 rounded-xl text-sm font-semibold text-white placeholder:text-slate-500 focus:border-amber-400 outline-none"
                 />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-slate-400">عند الضغط يُسجّل على:</span>
-                <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5">
-                  {(
-                    [
-                      { id: 'current_period', label: `الحصة ح${periodIndex + 1}` },
-                      { id: 'full', label: 'يوم كامل' },
-                      { id: 'morning', label: 'صباح' },
-                      { id: 'afternoon', label: 'مساء' },
-                    ] as const
-                  ).map((sh) => (
-                    <button
-                      key={sh.id}
-                      type="button"
-                      onClick={() => setQuickSearchShift(sh.id)}
-                      className={`px-2.5 py-1 rounded text-[11px] font-extrabold font-mono-num transition-colors ${
-                        quickSearchShift === sh.id
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      {sh.label}
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
 
             <div className="flex-1 overflow-y-auto divide-y divide-slate-800">
               {(() => {
-                const qNorm = normalizeArabicText(quickSearchQuery);
-                if (qNorm.length < 2) {
+                const qRaw = quickSearchQuery.trim();
+                const qNorm = normalizeArabicText(qRaw);
+                if (!qNorm) {
                   return (
                     <div className="p-8 text-center text-xs font-semibold text-slate-400">
-                      اكتب حرفين على الأقل للبحث في جميع الأقسام ({state.students.length} تلميذ).
-                    </div>
-                  );
-                }
-                const matches = state.students
-                  .filter((st) => normalizeArabicText(st.name).includes(qNorm))
-                  .slice(0, 30);
-
-                if (matches.length === 0) {
-                  return (
-                    <div className="p-8 text-center text-xs font-semibold text-slate-400">
-                      لم يُعثر على تلميذ مطابق للاسم المدخل.
+                      اكتب اسم تلميذ أو أستاذ أو رقم قاعة/قسم للبحث الفوري في الحصة ح{periodIndex + 1}.
                     </div>
                   );
                 }
 
-                return matches.map((st) => {
-                  const stEntry = record.studentAbsences[st.id];
-                  const isStAbsent = !!(stEntry && !stEntry.justified);
-                  const stPeriods =
-                    isStAbsent && stEntry
-                      ? resolveAbsencePeriods(stEntry, activeDate, state)
-                      : null;
-                  const isAbsentThisPeriod = !!(stPeriods && stPeriods[periodIndex]);
-                  const isQuickActive =
-                    quickSearchShift === 'current_period' ? isAbsentThisPeriod : isStAbsent;
-                  const computedHours =
-                    quickSearchShift === 'current_period'
-                      ? 1
-                      : getClassScheduledHours(st.classId, activeDate, quickSearchShift, state);
+                const classToSession = new Map<
+                  string,
+                  { room: string; subject: string; teacherId?: string; teacherName: string }
+                >();
+                const teacherToSessions = new Map<
+                  string,
+                  Array<{ room: string; classId: string; subject: string }>
+                >();
+
+                for (const [rName, list] of Object.entries(roomMap)) {
+                  for (const s of list) {
+                    classToSession.set(s.classId, {
+                      room: rName,
+                      subject: s.subject,
+                      teacherId: s.teacherId,
+                      teacherName: s.teacherName,
+                    });
+                    if (s.teacherId) {
+                      const arr = teacherToSessions.get(s.teacherId) || [];
+                      arr.push({ room: rName, classId: s.classId, subject: s.subject });
+                      teacherToSessions.set(s.teacherId, arr);
+                    }
+                  }
+                }
+                for (const s of unassignedClasses) {
+                  if (!classToSession.has(s.classId)) {
+                    classToSession.set(s.classId, {
+                      room: 'بدون قاعة',
+                      subject: s.subject,
+                      teacherId: s.teacherId,
+                      teacherName: s.teacherName,
+                    });
+                  }
+                  if (s.teacherId) {
+                    const arr = teacherToSessions.get(s.teacherId) || [];
+                    arr.push({ room: 'بدون قاعة', classId: s.classId, subject: s.subject });
+                    teacherToSessions.set(s.teacherId, arr);
+                  }
+                }
+
+                const matchedRooms = rooms
+                  .filter((r) => {
+                    const sessions = roomMap[r] || [];
+                    return (
+                      normalizeArabicText(r).includes(qNorm) ||
+                      sessions.some(
+                        (s) =>
+                          normalizeArabicText(s.classId).includes(qNorm) ||
+                          normalizeArabicText(s.teacherName).includes(qNorm)
+                      )
+                    );
+                  })
+                  .slice(0, 8);
+
+                const allTeachers = resolveTeachers(state);
+                const matchedTeachers = allTeachers
+                  .filter(
+                    (t) =>
+                      normalizeArabicText(t.name).includes(qNorm) ||
+                      normalizeArabicText(t.subject).includes(qNorm)
+                  )
+                  .slice(0, 12);
+
+                const matchedStudents =
+                  qRaw.length >= 2
+                    ? state.students
+                        .filter(
+                          (st) =>
+                            normalizeArabicText(st.name).includes(qNorm) ||
+                            normalizeArabicText(st.classId).includes(qNorm)
+                        )
+                        .slice(0, 25)
+                    : [];
+
+                if (
+                  matchedRooms.length === 0 &&
+                  matchedTeachers.length === 0 &&
+                  matchedStudents.length === 0
+                ) {
                   return (
-                    <div
-                      key={st.id}
-                      className={`px-4 py-2.5 flex items-center justify-between gap-2.5 ${
-                        isStAbsent ? 'bg-rose-950/35' : 'hover:bg-slate-900'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="text-sm font-extrabold text-white leading-snug break-words">
-                          {st.name}
+                    <div className="p-8 text-center text-xs font-semibold text-slate-400">
+                      لم يُعثر على نتائج مطابقة في القاعات أو الأساتذة أو التلاميذ.
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="divide-y divide-slate-800">
+                    {matchedRooms.length > 0 && (
+                      <div className="bg-slate-950/50">
+                        <div className="px-4 py-2 text-[11px] font-extrabold text-sky-300 bg-slate-950/90 border-b border-slate-800">
+                          القاعات ({matchedRooms.length})
                         </div>
-                        <div className="text-[11px] font-semibold text-slate-400 flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono-num text-sky-300 font-bold">{st.classId}</span>
-                          <span>·</span>
-                          <span>{st.residence === 'ن' ? 'نصف داخلي' : 'خارجي'}</span>
-                          {isStAbsent && stEntry && stPeriods && (
-                            <>
-                              <span>·</span>
-                              <span className="text-rose-300 font-bold font-mono-num">
-                                {formatPeriodsArabicShort(stPeriods)} ({stEntry.hours} س)
-                              </span>
-                            </>
-                          )}
+                        <div className="divide-y divide-slate-800/80">
+                          {matchedRooms.map((roomName) => {
+                            const sessions = roomMap[roomName] || [];
+                            const first = sessions[0];
+                            const visual = first ? getSubjectVisualMeta(first.subject) : null;
+                            return (
+                              <div
+                                key={roomName}
+                                className="px-4 py-2.5 flex items-center justify-between gap-2.5 hover:bg-slate-900"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                  <span
+                                    className="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 border"
+                                    style={
+                                      visual
+                                        ? {
+                                            backgroundColor: visual.bgTintDark,
+                                            borderColor: `${visual.hex}55`,
+                                          }
+                                        : {
+                                            backgroundColor: '#0f172a',
+                                            borderColor: '#1e293b',
+                                          }
+                                    }
+                                    aria-hidden="true"
+                                  >
+                                    {visual ? (
+                                      visual.emoji
+                                    ) : (
+                                      <DoorOpen className="w-4 h-4 text-sky-400" />
+                                    )}
+                                  </span>
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className="text-sm font-extrabold text-white flex flex-wrap items-center gap-1.5">
+                                      <span>{roomName}</span>
+                                      {first ? (
+                                        <span className="font-mono-num text-sky-300 text-xs">
+                                          · {sessions.map((s) => s.classId).join(' + ')}
+                                        </span>
+                                      ) : (
+                                        <span className="text-xs text-slate-500">· فارغة</span>
+                                      )}
+                                    </div>
+                                    {first && (
+                                      <div className="text-[11px] font-semibold text-slate-400 truncate">
+                                        {first.subject} · {first.teacherName}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setQuickSearchOpen(false);
+                                    setBrowseMode('rooms');
+                                    openRoom(roomName);
+                                  }}
+                                  className="min-h-[36px] px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold whitespace-nowrap shrink-0"
+                                >
+                                  فتح القاعة
+                                </button>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
+                    )}
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (quickSearchShift === 'current_period') {
-                            onToggleStudentPeriod(st, periodIndex);
-                            if (!isAbsentThisPeriod) {
-                              onNotify(
-                                `تم تسجيل غياب ${st.name} (${st.classId} · ح${periodIndex + 1}) ✓`,
-                                'success'
-                              );
-                            } else {
-                              onNotify(
-                                `تم إلغاء ح${periodIndex + 1} عن ${st.name}.`,
-                                'info'
-                              );
-                            }
-                          } else {
-                            onToggleStudentAbsence(st, quickSearchShift, computedHours);
-                            if (!isStAbsent) {
-                              onNotify(`تم تسجيل غياب ${st.name} (${st.classId}) ✓`, 'success');
-                            } else {
-                              onNotify(`تم إلغاء غياب ${st.name} (${st.classId}).`, 'info');
-                            }
-                          }
-                        }}
-                        className={`min-h-[40px] px-3 rounded-xl text-xs font-extrabold font-mono-num flex items-center gap-1.5 shrink-0 transition-colors ${
-                          isQuickActive
-                            ? 'bg-rose-500 hover:bg-rose-600 text-white'
-                            : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                        }`}
-                      >
-                        {isQuickActive ? (
-                          <>
-                            <RotateCcw className="w-3.5 h-3.5" />
-                            <span>
-                              {quickSearchShift === 'current_period'
-                                ? `تراجع ح${periodIndex + 1}`
-                                : 'تراجع'}
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <UserX className="w-3.5 h-3.5" />
-                            <span>
-                              {quickSearchShift === 'current_period'
-                                ? `غائب ح${periodIndex + 1}`
-                                : 'تسجيل غائب'}
-                            </span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  );
-                });
+                    {matchedTeachers.length > 0 && (
+                      <div className="bg-slate-950/30">
+                        <div className="px-4 py-2 text-[11px] font-extrabold text-emerald-300 bg-slate-950/90 border-b border-slate-800">
+                          الأساتذة ({matchedTeachers.length})
+                        </div>
+                        <div className="divide-y divide-slate-800/80">
+                          {matchedTeachers.map((t) => {
+                            const activeSlots = teacherToSessions.get(t.id) || [];
+                            const firstSlot = activeSlots[0];
+                            const visual = getSubjectVisualMeta(firstSlot?.subject || t.subject);
+                            const isAbsentNow = record.teacherAbsences.some(
+                              (ta) => ta.teacherId === t.id && !!ta.periods[periodIndex]
+                            );
+                            return (
+                              <div
+                                key={t.id}
+                                className={`px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 ${
+                                  isAbsentNow ? 'bg-rose-950/35' : 'hover:bg-slate-900'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                  <span
+                                    className="w-8 h-8 rounded-lg flex items-center justify-center text-base shrink-0 border"
+                                    style={{
+                                      backgroundColor: visual.bgTintDark,
+                                      borderColor: `${visual.hex}55`,
+                                    }}
+                                    aria-hidden="true"
+                                  >
+                                    {visual.emoji}
+                                  </span>
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className="text-sm font-extrabold text-white leading-snug break-words">
+                                      أ. {t.name}
+                                    </div>
+                                    <div className="text-[11px] font-semibold text-slate-400 flex flex-wrap items-center gap-1.5">
+                                      <span>{t.subject}</span>
+                                      <span>·</span>
+                                      {firstSlot ? (
+                                        <span className="text-sky-300 font-bold">
+                                          {firstSlot.room} ({firstSlot.classId})
+                                        </span>
+                                      ) : (
+                                        <span className="text-slate-500">
+                                          بدون حصة في ح{periodIndex + 1}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  {firstSlot && firstSlot.room !== 'بدون قاعة' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setQuickSearchOpen(false);
+                                        setBrowseMode('rooms');
+                                        openRoom(firstSlot.room);
+                                      }}
+                                      className="min-h-[36px] px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-200 text-[11px] font-extrabold whitespace-nowrap"
+                                    >
+                                      فتح القاعة
+                                    </button>
+                                  )}
+                                  {canManageStaffAbsences && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        onToggleTeacherInRoom(
+                                          t.id,
+                                          t.name,
+                                          t.subject,
+                                          periodIndex,
+                                          !isAbsentNow
+                                        );
+                                        onNotify(
+                                          isAbsentNow
+                                            ? `أ. ${t.name}: حاضر (ح${periodIndex + 1})`
+                                            : `تم تسجيل غياب أ. ${t.name} (ح${periodIndex + 1}) ✓`,
+                                          isAbsentNow ? 'info' : 'warning'
+                                        );
+                                      }}
+                                      className={`min-h-[36px] px-3 rounded-xl text-xs font-extrabold whitespace-nowrap transition-colors ${
+                                        isAbsentNow
+                                          ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                                          : 'bg-rose-500 hover:bg-rose-600 text-white'
+                                      }`}
+                                    >
+                                      {isAbsentNow ? 'حاضر ✓' : 'تسجيل كغائب'}
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {matchedStudents.length > 0 && (
+                      <div>
+                        <div className="px-4 py-2 text-[11px] font-extrabold text-amber-300 bg-slate-950/90 border-b border-slate-800">
+                          التلاميذ ({matchedStudents.length})
+                        </div>
+                        <div className="divide-y divide-slate-800/80">
+                          {matchedStudents.map((st) => {
+                            const stEntry = record.studentAbsences[st.id];
+                            const isStAbsent = !!(stEntry && !stEntry.justified);
+                            const stPeriods =
+                              isStAbsent && stEntry
+                                ? resolveAbsencePeriods(stEntry, activeDate, state)
+                                : null;
+                            const isAbsentThisPeriod = !!(stPeriods && stPeriods[periodIndex]);
+                            const curSession = classToSession.get(st.classId);
+                            const visual = curSession
+                              ? getSubjectVisualMeta(curSession.subject)
+                              : null;
+                            return (
+                              <div
+                                key={st.id}
+                                className={`px-4 py-2.5 flex items-center justify-between gap-2.5 ${
+                                  isStAbsent ? 'bg-rose-950/35' : 'hover:bg-slate-900'
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <div className="text-sm font-extrabold text-white leading-snug break-words">
+                                    {st.name}
+                                  </div>
+                                  <div className="text-[11px] font-semibold text-slate-400 flex flex-wrap items-center gap-1.5">
+                                    <span className="font-mono-num text-sky-300 font-bold">
+                                      {st.classId}
+                                    </span>
+                                    {curSession ? (
+                                      <>
+                                        <span>·</span>
+                                        <span className="text-emerald-300 font-bold">
+                                          {curSession.room}
+                                        </span>
+                                        <span>·</span>
+                                        <span>
+                                          {visual?.emoji} {curSession.subject}
+                                        </span>
+                                        <span>·</span>
+                                        <span className="text-slate-300">
+                                          أ. {curSession.teacherName}
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span>·</span>
+                                        <span className="text-slate-500">
+                                          لا توجد حصة في ح{periodIndex + 1}
+                                        </span>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  disabled={recordingLocked}
+                                  onClick={() => {
+                                    if (recordingLocked) return;
+                                    onToggleStudentPeriod(st, periodIndex);
+                                    if (!isAbsentThisPeriod) {
+                                      onNotify(
+                                        `تم تسجيل غياب ${st.name} (${st.classId} · ح${periodIndex + 1}) ✓`,
+                                        'success'
+                                      );
+                                    } else {
+                                      onNotify(
+                                        `تم تسجيل حضور ${st.name} (ح${periodIndex + 1}) ✓`,
+                                        'info'
+                                      );
+                                    }
+                                  }}
+                                  className={`min-h-[38px] px-3 rounded-xl text-xs font-extrabold flex items-center gap-1 shrink-0 transition-colors disabled:opacity-45 ${
+                                    isAbsentThisPeriod
+                                      ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                                      : 'bg-rose-500 hover:bg-rose-600 text-white'
+                                  }`}
+                                >
+                                  {isAbsentThisPeriod ? (
+                                    <>
+                                      <UserCheck className="w-3.5 h-3.5" />
+                                      <span>حاضر ✓</span>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <UserX className="w-3.5 h-3.5" />
+                                      <span>غائب</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
               })()}
             </div>
           </div>

@@ -28,6 +28,7 @@ import { ReportPrintView } from './components/ReportPrintView';
 import { SmartScheduleModal, type SmartScheduleTabId } from './components/SmartScheduleModal';
 import { StaffView } from './components/StaffView';
 import { YesterdayView } from './components/YesterdayView';
+import { getSubjectVisualMeta } from './data/schoolData';
 import { auth } from './lib/firebase';
 import { applyThemeMode, getThemeMode, type ThemeMode } from './main';
 import type {
@@ -400,6 +401,85 @@ export default function App() {
       setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 3200);
   }, []);
+
+  const notifyRef = useRef(notify);
+  notifyRef.current = notify;
+  const captureBackHandlerRef = useRef<(() => boolean) | null>(null);
+  const accountOpenRef = useRef<boolean>(accountOpen);
+  accountOpenRef.current = accountOpen;
+  const smartScheduleOpenRef = useRef<boolean>(smartScheduleOpen);
+  smartScheduleOpenRef.current = smartScheduleOpen;
+  const activeTabRef = useRef<TabId>(activeTab);
+  activeTabRef.current = activeTab;
+  const lastBackExitWarnRef = useRef<number>(0);
+  const bypassBackExitRef = useRef<boolean>(false);
+
+  const ensureBackGuard = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (!window.history.state || !window.history.state.cemGuard) {
+        window.history.pushState({ cemGuard: true }, '');
+      }
+    } catch {
+      // ignore restricted history environments
+    }
+  }, []);
+
+  const registerCaptureBackHandler = useCallback((fn: (() => boolean) | null) => {
+    captureBackHandlerRef.current = fn;
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    ensureBackGuard();
+    const handlePopState = () => {
+      if (bypassBackExitRef.current) {
+        bypassBackExitRef.current = false;
+        return;
+      }
+      if (accountOpenRef.current) {
+        setAccountOpen(false);
+        ensureBackGuard();
+        return;
+      }
+      if (smartScheduleOpenRef.current) {
+        setSmartScheduleOpen(false);
+        ensureBackGuard();
+        return;
+      }
+      if (activeTabRef.current === 'capture' && captureBackHandlerRef.current?.()) {
+        ensureBackGuard();
+        return;
+      }
+      if (activeTabRef.current !== 'capture') {
+        setActiveTab('capture');
+        ensureBackGuard();
+        return;
+      }
+      const now = Date.now();
+      if (now - lastBackExitWarnRef.current > 2400) {
+        lastBackExitWarnRef.current = now;
+        notifyRef.current('اضغط زر الرجوع مرة أخرى للخروج من التطبيق', 'info');
+        ensureBackGuard();
+      } else {
+        bypassBackExitRef.current = true;
+        window.history.back();
+        window.setTimeout(() => {
+          bypassBackExitRef.current = false;
+        }, 600);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [ensureBackGuard]);
+
+  useEffect(() => {
+    if (accountOpen || smartScheduleOpen || activeTab !== 'capture') {
+      ensureBackGuard();
+    }
+  }, [accountOpen, smartScheduleOpen, activeTab, ensureBackGuard]);
 
   const lastCloudSyncWarnAtRef = useRef<number>(0);
   const reportCloudSyncWriteError = useCallback(
@@ -5370,12 +5450,16 @@ export default function App() {
       id: TabId;
       label: string;
       icon: React.ComponentType<{ className?: string }>;
+      emoji?: string;
       badgeCount?: number;
     }> = [
       {
         id: 'capture',
         label: teacherDuty ? 'قاعاتي' : 'القاعات',
         icon: ClipboardCheck,
+        emoji: teacherDuty
+          ? getSubjectVisualMeta(teacherDuty.teacher.subject).emoji
+          : undefined,
       },
     ];
 
@@ -5930,7 +6014,7 @@ export default function App() {
                       : 'border-transparent hover:text-slate-200'
                 }`}
               >
-                <span>{tab.label}</span>
+                <span>{tab.emoji && <span className="ml-1">{tab.emoji}</span>}{tab.label}</span>
                 {!!tab.badgeCount && tab.badgeCount > 0 && (
                   <span className="font-mono-num text-[11px] font-extrabold text-amber-500">
                     ({tab.badgeCount})
@@ -6194,6 +6278,8 @@ export default function App() {
             onClearClassAbsences={handleClearClassAbsences}
             onSaveQuickSlot={handleSaveQuickSlot}
             onOpenSmartSchedule={handleOpenSmartSchedule}
+            registerBackHandler={registerCaptureBackHandler}
+            onEnsureBackGuard={ensureBackGuard}
             onNotify={notify}
           />
         )}
@@ -6406,7 +6492,13 @@ export default function App() {
                 }`}
               >
                 <div className="relative">
-                  <Icon className="w-[20px] h-[20px]" />
+                  {tab.emoji ? (
+                    <span className="text-[20px] leading-none block" aria-hidden="true">
+                      {tab.emoji}
+                    </span>
+                  ) : (
+                    <Icon className="w-[20px] h-[20px]" />
+                  )}
                   {!!tab.badgeCount && tab.badgeCount > 0 && (
                     <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold font-mono-num flex items-center justify-center leading-none">
                       {tab.badgeCount}

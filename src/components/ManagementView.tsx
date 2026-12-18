@@ -158,7 +158,7 @@ function getAuditBadge(action: AuditLogAction): { label: string; cls: string } {
     case 'unjustify':
       return { label: 'إلغاء تبرير', cls: 'bg-amber-500/20 border-amber-400/45 text-amber-200' };
     case 'undo':
-      return { label: 'تراجع', cls: 'bg-slate-700/60 border-slate-500/45 text-slate-200' };
+      return { label: 'تسجيل حاضر', cls: 'bg-sky-500/20 border-sky-400/45 text-sky-200' };
     default:
       return { label: 'تعديل حصص', cls: 'bg-indigo-500/20 border-indigo-400/45 text-indigo-200' };
   }
@@ -2086,30 +2086,32 @@ export const ManagementView: React.FC<ManagementViewProps> = ({
               return (
                 <div
                   key={log.id}
-                  className="px-3 py-2.5 bg-slate-900/60 flex flex-wrap items-center justify-between gap-2"
+                  className="px-3 py-2.5 bg-slate-900/60 flex flex-col gap-1.5"
                 >
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="text-xs font-extrabold text-white flex flex-wrap items-center gap-1.5">
-                      <span>{log.studentName}</span>
+                  <div className="min-w-0 w-full space-y-0.5">
+                    <div className="text-xs sm:text-sm font-extrabold text-white flex flex-wrap items-center gap-1.5">
+                      <span className="break-words">{log.studentName}</span>
                       {log.classId && log.classId !== 'إدارة' && (
-                        <span className="font-mono-num text-sky-300">· {log.classId}</span>
+                        <span className="font-mono-num text-sky-300 shrink-0">· {log.classId}</span>
                       )}
                       {log.periodIndex !== undefined && log.periodIndex >= 0 && (
-                        <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-200">
+                        <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 shrink-0">
                           ح{log.periodIndex + 1}
                         </span>
                       )}
                     </div>
                     {log.details && (
-                      <div className="text-[11px] font-semibold text-slate-400">{log.details}</div>
+                      <div className="text-[11px] font-semibold text-slate-400 break-words">{log.details}</div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 w-full">
                     <span className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold border ${badge.cls}`}>
                       {badge.label}
                     </span>
-                    <span className="text-[11px] font-bold text-slate-200">{log.actorName}</span>
-                    <span className="text-[11px] font-mono-num text-slate-400">
+                    <span className="px-2 py-0.5 rounded-lg bg-slate-800/80 border border-slate-700 text-[11px] font-bold text-slate-200">
+                      {log.actorName}
+                    </span>
+                    <span className="text-[11px] font-mono-num text-slate-400 mr-auto">
                       {formatClockArabic(log.timestampMs)}
                     </span>
                   </div>

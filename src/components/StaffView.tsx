@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Lock, Plus, Search, Trash2, UserCog, UserX } from 'lucide-react';
-import { ARABIC_LETTERS } from '../data/schoolData';
+import { ARABIC_LETTERS, getSubjectVisualMeta } from '../data/schoolData';
 import type {
   AppState,
   DailyRecord,
@@ -281,22 +281,37 @@ export const StaffView: React.FC<StaffViewProps> = ({
               الأساتذة الغائبون اليوم ({record.teacherAbsences.length}) — اختر سبب الغياب بضغطة زر:
             </div>
             <div className="divide-y divide-rose-500/20 border border-rose-500/40 rounded-xl overflow-hidden">
-              {record.teacherAbsences.map((ta, idx) => (
+              {record.teacherAbsences.map((ta, idx) => {
+                const subjMeta = getSubjectVisualMeta(ta.subject);
+                return (
                 <div key={ta.id} className="p-3.5 space-y-3 bg-rose-950/30">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <div className="text-sm font-extrabold text-white">
-                        <span className="font-mono-num text-rose-300 ml-2">{idx + 1}.</span>
-                        {ta.teacherName}
-                      </div>
-                      <div className="text-xs font-semibold text-slate-400">
-                        {ta.subject} · الحصص:{' '}
-                        <span className="font-mono-num text-rose-200">
-                          {ta.periods
-                            .map((v, i) => (v ? `ح${i + 1}` : null))
-                            .filter(Boolean)
-                            .join('، ') || 'غير محددة'}
-                        </span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className="w-9 h-9 rounded-xl flex items-center justify-center text-base shrink-0 border"
+                        style={{
+                          backgroundColor: subjMeta.bgTintDark,
+                          borderColor: `${subjMeta.hex}55`,
+                        }}
+                        title={ta.subject}
+                        aria-hidden="true"
+                      >
+                        {subjMeta.emoji}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-extrabold text-white truncate">
+                          <span className="font-mono-num text-rose-300 ml-2">{idx + 1}.</span>
+                          {ta.teacherName}
+                        </div>
+                        <div className="text-xs font-semibold text-slate-400">
+                          {ta.subject} · الحصص:{' '}
+                          <span className="font-mono-num text-rose-200">
+                            {ta.periods
+                              .map((v, i) => (v ? `ح${i + 1}` : null))
+                              .filter(Boolean)
+                              .join('، ') || 'غير محددة'}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
@@ -390,7 +405,8 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -428,20 +444,34 @@ export const StaffView: React.FC<StaffViewProps> = ({
           <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden max-h-[300px] overflow-y-auto">
             {presentScheduledTeachers.map((teacher) => {
               const periods = teacherPeriodsMap.get(teacher.id) || [];
+              const subjMeta = getSubjectVisualMeta(teacher.subject);
               return (
                 <div
                   key={teacher.id}
                   className="px-3 py-2.5 bg-slate-900/60 hover:bg-slate-900 flex items-center justify-between gap-2"
                 >
-                  <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-extrabold text-white truncate">
-                      {teacher.name}
-                    </div>
-                    <div className="text-[11px] font-semibold text-slate-400 truncate">
-                      {teacher.subject} ·{' '}
-                      <span className="font-mono-num text-sky-300">
-                        {periods.map((p) => `ح${p.periodIndex + 1}`).join(' ')}
-                      </span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="w-8 h-8 rounded-xl flex items-center justify-center text-sm shrink-0 border"
+                      style={{
+                        backgroundColor: subjMeta.bgTintDark,
+                        borderColor: `${subjMeta.hex}55`,
+                      }}
+                      title={teacher.subject}
+                      aria-hidden="true"
+                    >
+                      {subjMeta.emoji}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-extrabold text-white truncate">
+                        {teacher.name}
+                      </div>
+                      <div className="text-[11px] font-semibold text-slate-400 truncate">
+                        {teacher.subject} ·{' '}
+                        <span className="font-mono-num text-sky-300">
+                          {periods.map((p) => `ح${p.periodIndex + 1}`).join(' ')}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   {canManageStaffAbsences && (
@@ -518,14 +548,28 @@ export const StaffView: React.FC<StaffViewProps> = ({
               <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden max-h-[240px] overflow-y-auto">
                 {filteredAllTeachers.map((t) => {
                   const absent = absentTeacherMap.has(t.id);
+                  const subjMeta = getSubjectVisualMeta(t.subject);
                   return (
                     <div
                       key={t.id}
                       className="px-3 py-2 flex items-center justify-between gap-2 bg-slate-900/50"
                     >
-                      <div className="min-w-0">
-                        <div className="text-xs font-extrabold text-white truncate">{t.name}</div>
-                        <div className="text-[11px] text-slate-400 truncate">{t.subject}</div>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-7 h-7 rounded-lg flex items-center justify-center text-xs shrink-0 border"
+                          style={{
+                            backgroundColor: subjMeta.bgTintDark,
+                            borderColor: `${subjMeta.hex}55`,
+                          }}
+                          title={t.subject}
+                          aria-hidden="true"
+                        >
+                          {subjMeta.emoji}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold text-white truncate">{t.name}</div>
+                          <div className="text-[11px] text-slate-400 truncate">{t.subject}</div>
+                        </div>
                       </div>
                       <button
                         type="button"

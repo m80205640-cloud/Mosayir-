@@ -32,7 +32,7 @@ function getAuditActionMeta(action: AuditLogAction): { label: string; cls: strin
       };
     case 'undo':
       return {
-        label: 'تراجع / مسح',
+        label: 'تسجيل حاضر',
         cls: 'bg-sky-500/20 border-sky-400/45 text-sky-200',
       };
     case 'justify':
@@ -98,7 +98,7 @@ function formatAuditActorPhrase(action: AuditLogAction, actorName: string): stri
     case 'unjustify':
       return `ألغى التبرير: ${cleanActor}`;
     case 'undo':
-      return `تراجع: ${cleanActor}`;
+      return `سجّل حضوره: ${cleanActor}`;
     case 'carry_over':
       return `مدّد: ${cleanActor}`;
     case 'restore':
@@ -412,7 +412,7 @@ export const YesterdayView: React.FC<YesterdayViewProps> = ({
                   {entry.justified ? (
                     <>
                       <Check className="w-4 h-4 shrink-0" />
-                      <span>تم التبرير (تراجع)</span>
+                      <span>تم التبرير (إعادة غائب)</span>
                     </>
                   ) : (
                     <>
@@ -454,7 +454,7 @@ export const YesterdayView: React.FC<YesterdayViewProps> = ({
                 <span>سجل التعديلات الشامل لليوم ({fullAuditLogs.length})</span>
               </h3>
               <p className="text-xs font-semibold text-slate-400">
-                يُوثّق كل من سجّل أو عدّل أو برّر أو تراجع عن أي غياب مع التوقيت الدقيق (لا يقبل الحذف أو التلاعب).
+                يُوثّق كل من سجّل أو عدّل أو برّر أي غياب مع التوقيت الدقيق (لا يقبل الحذف أو التلاعب).
               </p>
             </div>
             <div className="relative min-w-[200px] sm:w-64">
@@ -474,7 +474,7 @@ export const YesterdayView: React.FC<YesterdayViewProps> = ({
               [
                 { id: 'all', label: 'الكل' },
                 { id: 'mark_absent', label: 'تسجيل غياب' },
-                { id: 'undo', label: 'تراجع' },
+                { id: 'undo', label: 'تحويل لحاضر' },
                 { id: 'justify', label: 'تبرير' },
                 { id: 'unjustify', label: 'إلغاء تبرير' },
                 { id: 'carry_over', label: 'مواصلة' },
@@ -506,25 +506,25 @@ export const YesterdayView: React.FC<YesterdayViewProps> = ({
                 return (
                   <div
                     key={log.id}
-                    className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60"
+                    className="px-3 py-2.5 flex flex-col gap-1.5 bg-slate-900/60"
                   >
-                    <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="min-w-0 w-full space-y-0.5">
                       <div className="text-xs sm:text-sm font-extrabold text-white flex flex-wrap items-center gap-1.5">
-                        <span>{log.studentName}</span>
-                        <span className="font-mono-num text-sky-300 text-xs">· {log.classId}</span>
+                        <span className="break-words">{log.studentName}</span>
+                        <span className="font-mono-num text-sky-300 text-xs shrink-0">· {log.classId}</span>
                         {log.periodIndex !== undefined && (
-                          <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-200">
+                          <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 shrink-0">
                             ح{log.periodIndex + 1}
                           </span>
                         )}
                       </div>
                       {log.details && (
-                        <div className="text-[11px] font-semibold text-slate-400">
+                        <div className="text-[11px] font-semibold text-slate-400 break-words">
                           {log.details}
                         </div>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 w-full">
                       <span
                         className={`px-2 py-0.5 rounded-lg text-[11px] font-extrabold border ${actionMeta.cls}`}
                       >
@@ -533,7 +533,7 @@ export const YesterdayView: React.FC<YesterdayViewProps> = ({
                       <span className="px-2 py-0.5 rounded-lg bg-slate-800/80 border border-slate-700 text-[11px] font-extrabold text-slate-100">
                         {formatAuditActorPhrase(log.action, log.actorName)}
                       </span>
-                      <span className="text-[11px] font-mono-num font-bold text-slate-400">
+                      <span className="text-[11px] font-mono-num font-bold text-slate-400 mr-auto">
                         {formatClockArabic(log.timestampMs)}
                       </span>
                     </div>
