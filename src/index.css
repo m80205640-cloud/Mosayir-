@@ -1,0 +1,399 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "Cairo", "Noto Sans Arabic", "Segoe UI", "Tahoma", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    --surface-bg: #f1f5f9;
+    --surface-text: #0f172a;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color: var(--surface-text);
+    background-color: var(--surface-bg);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.dark {
+    --surface-bg: #080c14;
+    --surface-text: #f1f5f9;
+    color-scheme: dark;
+  }
+
+  html.light {
+    --surface-bg: #f1f5f9;
+    --surface-text: #0f172a;
+    color-scheme: light;
+  }
+
+  body {
+    color: var(--surface-text);
+    background-color: var(--surface-bg);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.a4-sheet {
+  color-scheme: light only;
+  forced-color-adjust: none;
+  color: #000 !important;
+  box-sizing: border-box;
+  background: #fff !important;
+  background-color: #ffffff !important;
+  width: 210mm;
+  min-height: 296mm;
+  padding: 8mm 8mm 7mm;
+  font-family: Cairo, Tahoma, Arial, sans-serif;
+}
+
+.a4-sheet-landscape {
+  color-scheme: light only;
+  forced-color-adjust: none;
+  color: #000 !important;
+  box-sizing: border-box;
+  background: #fff !important;
+  background-color: #ffffff !important;
+  width: 297mm;
+  min-height: 208mm;
+  padding: 6mm 8mm;
+  font-family: Cairo, Tahoma, Arial, sans-serif;
+}
+
+.a4-table {
+  border-collapse: collapse;
+  color: #000 !important;
+  background-color: #ffffff !important;
+  width: 100%;
+}
+
+.a4-table thead tr {
+  background-color: #f1f5f9 !important;
+  color: #000 !important;
+}
+
+.a4-table th,
+.a4-table td {
+  text-align: center;
+  vertical-align: middle;
+  border: 1px solid #000;
+  color: #000 !important;
+}
+
+.a4-empty-class {
+  background-color: #e2e8f0 !important;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    rgba(100, 116, 139, 0.16) 4px,
+    rgba(100, 116, 139, 0.16) 5px
+  );
+  color: #475569 !important;
+  font-weight: 700;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 5mm;
+  }
+
+  html,
+  body,
+  #root,
+  #root > div {
+    color-scheme: light !important;
+    forced-color-adjust: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: auto !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-container {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  .a4-sheet,
+  .a4-sheet-landscape {
+    color-scheme: light !important;
+    forced-color-adjust: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    page-break-inside: avoid;
+    width: 100% !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 2mm 3mm !important;
+  }
+
+  .a4-sheet.a4-page-break,
+  .a4-sheet-landscape.a4-page-break {
+    page-break-inside: auto;
+  }
+
+  .a4-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .a4-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+}
+
+@keyframes teacherRoomEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.teacher-room-enter {
+  animation: teacherRoomEnter 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.teacher-stagger-1 {
+  animation: teacherRoomEnter 300ms cubic-bezier(0.16, 1, 0.3, 1) 45ms both;
+}
+
+.teacher-stagger-2 {
+  animation: teacherRoomEnter 300ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
+}
+
+.teacher-stagger-3 {
+  animation: teacherRoomEnter 300ms cubic-bezier(0.16, 1, 0.3, 1) 135ms both;
+}
+
+.tactile-press {
+  touch-action: manipulation;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 160ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.tactile-press:active:not(:disabled) {
+  transform: scale(0.965);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  :before,
+  :after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media screen {
+  html.light body,
+  html.light .bg-\[\#080c14\] {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  html.light .bg-\[\#0b1120\],
+  html.light .bg-\[\#0b1324\]\/95,
+  html.light .bg-\[\#0b1324\] {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  html.light .bg-\[\#0f172a\],
+  html.light .bg-slate-900,
+  html.light .bg-slate-900\/90,
+  html.light .bg-slate-900\/80,
+  html.light .bg-slate-900\/75,
+  html.light .bg-slate-900\/70,
+  html.light .bg-slate-900\/60,
+  html.light .bg-slate-900\/50 {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  html.light .bg-slate-950,
+  html.light .bg-slate-950\/90,
+  html.light .bg-slate-950\/80,
+  html.light .bg-slate-950\/75,
+  html.light .bg-slate-950\/60,
+  html.light .bg-slate-950\/50,
+  html.light .bg-slate-950\/40 {
+    background-color: #f8fafc !important;
+    color: #0f172a !important;
+  }
+
+  html.light .bg-slate-800,
+  html.light .bg-slate-800\/90,
+  html.light .bg-slate-800\/80 {
+    background-color: #e2e8f0 !important;
+    color: #0f172a !important;
+  }
+
+  html.light .from-\[\#111c33\],
+  html.light .to-\[\#0f172a\],
+  html.light .via-\[\#0f172a\] {
+    --tw-gradient-from: #ffffff !important;
+    --tw-gradient-via: #f8fafc !important;
+    --tw-gradient-to: #f1f5f9 !important;
+  }
+
+  html.light .border-slate-800,
+  html.light .border-slate-800\/90,
+  html.light .border-slate-800\/80,
+  html.light .border-slate-700,
+  html.light .border-slate-700\/90,
+  html.light .border-slate-700\/75 {
+    border-color: #cbd5e1 !important;
+  }
+
+  html.light .divide-slate-800 > :not(:last-child),
+  html.light .divide-slate-800\/90 > :not(:last-child) {
+    border-color: #e2e8f0 !important;
+  }
+
+  /* Flip light text colors to dark ink on converted light cards, EXCEPT on dark/vivid solid buttons & rich hero gradients */
+  html.light :is(
+      .bg-\[\#080c14\],
+      .bg-\[\#0b1120\],
+      .bg-\[\#0b1324\]\/95,
+      .bg-\[\#0f172a\],
+      .bg-slate-950,
+      .bg-slate-950\/90,
+      .bg-slate-950\/80,
+      .bg-slate-950\/75,
+      .bg-slate-950\/60,
+      .bg-slate-900,
+      .bg-slate-900\/90,
+      .bg-slate-900\/75,
+      .bg-slate-900\/70,
+      .bg-slate-800,
+      .bg-slate-800\/90,
+      .bg-rose-600\/35,
+      .bg-emerald-600\/30,
+      .bg-rose-950\/45,
+      .bg-rose-950\/35,
+      .from-\[\#111c33\]
+    )
+    :is(.text-white, .text-slate-100, .text-slate-200) {
+    color: #0f172a;
+  }
+
+  html.light :is(
+      .bg-\[\#080c14\],
+      .bg-\[\#0b1120\],
+      .bg-\[\#0b1324\]\/95,
+      .bg-\[\#0f172a\],
+      .bg-slate-950,
+      .bg-slate-950\/90,
+      .bg-slate-950\/80,
+      .bg-slate-950\/75,
+      .bg-slate-900,
+      .bg-slate-900\/75,
+      .bg-slate-800,
+      .from-\[\#111c33\]
+    )
+    :is(.text-slate-300, .text-slate-400) {
+    color: #475569;
+  }
+
+  /* Keep white text inside bright solid action buttons & rich teacher hero gradients */
+  html.light :is(
+      .bg-rose-500,
+      .bg-rose-600,
+      .bg-emerald-600,
+      .bg-sky-600,
+      .bg-indigo-600,
+      .bg-red-500,
+      .bg-red-600,
+      [class*='from-sky-700'],
+      [class*='from-orange-600'],
+      [class*='from-rose-950'],
+      [class*='from-amber-950'],
+      [class*='from-sky-600'],
+      [class*='from-amber-500'],
+      [style*='linear-gradient']
+    ),
+  html.light :is(
+      .bg-rose-500,
+      .bg-rose-600,
+      .bg-emerald-600,
+      .bg-sky-600,
+      .bg-indigo-600,
+      .bg-red-500,
+      .bg-red-600,
+      [class*='from-sky-700'],
+      [class*='from-orange-600'],
+      [class*='from-rose-950'],
+      [class*='from-amber-950'],
+      [class*='from-sky-600'],
+      [class*='from-amber-500'],
+      [style*='linear-gradient']
+    ) :is(.text-white, .text-slate-100, .text-slate-200) {
+    color: #ffffff;
+  }
+
+  /* Strengthen pastel status accents on light surfaces */
+  html.light :is(.bg-\[\#0f172a\], .bg-slate-950, .bg-slate-900, .bg-slate-950\/75) .text-sky-300,
+  html.light :is(.bg-\[\#0f172a\], .bg-slate-950, .bg-slate-900, .bg-slate-800) .text-sky-200 {
+    color: #0369a1;
+  }
+  html.light :is(.bg-\[\#0f172a\], .bg-slate-950, .bg-slate-900, .bg-slate-950\/75) .text-emerald-300,
+  html.light :is(.bg-\[\#0f172a\], .bg-slate-950, .bg-slate-900, .bg-emerald-600\/30) .text-emerald-200 {
+    color: #047857;
+  }
+  html.light :is(.bg-\[\#0f172a\], .bg-slate-950, .bg-slate-900, .bg-rose-600\/35, .bg-rose-950\/45) .text-rose-200,
+  html.light :is(.bg-\[\#0f172a\], .bg-slate-950, .bg-slate-900, .bg-rose-950\/35) .text-rose-300 {
+    color: #be123c;
+  }
+  html.light :is(.bg-\[\#0f172a\], .bg-slate-950, .bg-slate-900) .text-amber-200,
+  html.light :is(.bg-\[\#0f172a\], .bg-slate-950, .bg-slate-900) .text-amber-300 {
+    color: #b45309;
+  }
+
+  html.light input,
+  html.light select,
+  html.light textarea {
+    color: #0f172a;
+  }
+}
+

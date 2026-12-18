@@ -1,0 +1,588 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted administrator lookup document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional non-PII admin label.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Strictly isolated private user record containing PII (email).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified user email address (isolated PII).",
+          "maxLength": 256
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Staff display label.",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "SchoolWorkspace": {
+      "title": "SchoolWorkspace",
+      "description": "School real-time sync workspace header holding only non-PII metadata and public SHA-256 E2EE key fingerprint.",
+      "type": "object",
+      "properties": {
+        "schoolId": {
+          "type": "string",
+          "description": "Deterministic school workspace ID.",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Creator/Admin Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolTitle": {
+          "type": "string",
+          "description": "School display title.",
+          "maxLength": 160
+        },
+        "keyFingerprint": {
+          "type": "string",
+          "description": "SHA-256 hex digest of the E2EE shared secret (never the key itself).",
+          "maxLength": 64,
+          "minLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "apkAdminUid": {
+          "type": "string",
+          "description": "Optional UID of the Owner's authorized Android APK admin account linked by the email-verified owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "schoolId",
+        "ownerUid",
+        "schoolTitle",
+        "keyFingerprint",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemberPermissions": {
+      "title": "MemberPermissions",
+      "description": "Granular per-member permissions controlled by the school owner.",
+      "type": "object",
+      "properties": {
+        "recordStudentAbsences": {
+          "type": "boolean"
+        },
+        "bypassDutyLock": {
+          "type": "boolean"
+        },
+        "viewDailyReport": {
+          "type": "boolean"
+        },
+        "manageStaffAbsences": {
+          "type": "boolean"
+        },
+        "manageNoticesAndYesterday": {
+          "type": "boolean"
+        },
+        "manageStudentsAndRoster": {
+          "type": "boolean"
+        },
+        "manageRoomsAndSchedules": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "recordStudentAbsences",
+        "bypassDutyLock",
+        "viewDailyReport",
+        "manageStaffAbsences",
+        "manageNoticesAndYesterday",
+        "manageStudentsAndRoster",
+        "manageRoomsAndSchedules"
+      ]
+    },
+    "SchoolMember": {
+      "title": "SchoolMember",
+      "description": "Staff membership, approval record, and assigned classes inside a school workspace.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolOwnerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "apkAdminUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayLabel": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 2
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff_admin", "collector"],
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "revoked"],
+          "maxLength": 16
+        },
+        "permissions": {
+          "$ref": "#/entities/MemberPermissions"
+        },
+        "assignedClasses": {
+          "type": "array",
+          "description": "Server-enforced list of class IDs assigned to this teacher.",
+          "items": { "type": "string", "maxLength": 32 }
+        },
+        "pinCipher": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9_\\-\\.]+$"
+        },
+        "recoveryRequest": {
+          "type": "boolean"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "schoolId",
+        "schoolOwnerUid",
+        "displayLabel",
+        "role",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicStaffDirectory": {
+      "title": "PublicStaffDirectory",
+      "description": "Public pre-login staff/teacher name dropdown directory (no student PII, no emails, no credentials).",
+      "type": "object",
+      "properties": {
+        "dirId": { "type": "string", "enum": ["staff"], "maxLength": 16 },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "names": { "type": "array", "items": { "type": "object" } },
+        "updatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dirId", "schoolId", "names", "updatedByUid", "createdAt", "updatedAt"]
+    },
+    "AppConfigDoc": {
+      "title": "AppConfigDoc",
+      "description": "Structured authenticated school configuration documents (schedule and notices).",
+      "type": "object",
+      "properties": {
+        "configId": { "type": "string", "enum": ["schedule", "notices"], "maxLength": 16 },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configId", "schoolId", "updatedByUid", "updatedAtMs", "createdAt", "updatedAt"]
+    },
+    "ClassRoster": {
+      "title": "ClassRoster",
+      "description": "Per-class student roster isolated so teachers read only their assigned classes.",
+      "type": "object",
+      "properties": {
+        "classDocId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "classId": { "type": "string", "maxLength": 32 },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolOwnerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "apkAdminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "students": { "type": "array", "items": { "type": "object" } },
+        "updatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "classDocId",
+        "classId",
+        "schoolId",
+        "schoolOwnerUid",
+        "students",
+        "updatedByUid",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PeriodAbsence": {
+      "title": "PeriodAbsence",
+      "description": "Per-student per-period absence record with creator tracking and justification-only colleague exception.",
+      "type": "object",
+      "properties": {
+        "absenceDocId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayId": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "classId": { "type": "string", "maxLength": 32 },
+        "periodIndex": { "type": "integer" },
+        "shift": { "type": "string", "enum": ["morning", "afternoon", "full"], "maxLength": 16 },
+        "hours": { "type": "integer" },
+        "justified": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 200 },
+        "carriedFromDate": { "type": "string", "maxLength": 16 },
+        "recordedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recordedByName": { "type": "string", "maxLength": 80 },
+        "recordedAtMs": { "type": "integer" },
+        "justifiedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "justifiedBy": { "type": "string", "maxLength": 80 },
+        "justifiedAtMs": { "type": "integer" },
+        "updatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedByName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "absenceDocId",
+        "schoolId",
+        "dayId",
+        "studentId",
+        "classId",
+        "periodIndex",
+        "shift",
+        "hours",
+        "justified",
+        "note",
+        "recordedByUid",
+        "recordedByName",
+        "recordedAtMs",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PeriodCheckRecord": {
+      "title": "PeriodCheckRecord",
+      "description": "Confirmation record that a teacher/collector verified attendance for a class period.",
+      "type": "object",
+      "properties": {
+        "checkDocId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayId": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "classId": { "type": "string", "maxLength": 32 },
+        "periodIndex": { "type": "integer" },
+        "room": { "type": "string", "maxLength": 40 },
+        "checkedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "checkedByName": { "type": "string", "maxLength": 80 },
+        "checkedAtMs": { "type": "integer" },
+        "absentCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "checkDocId",
+        "schoolId",
+        "dayId",
+        "classId",
+        "periodIndex",
+        "checkedByUid",
+        "checkedByName",
+        "checkedAtMs",
+        "absentCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DismissedCarryOver": {
+      "title": "DismissedCarryOver",
+      "description": "Marker indicating a student joined class today after prior absence and should not auto-carry over.",
+      "type": "object",
+      "properties": {
+        "dismissedDocId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayId": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "classId": { "type": "string", "maxLength": 32 },
+        "dismissedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "dismissedDocId",
+        "schoolId",
+        "dayId",
+        "studentId",
+        "classId",
+        "dismissedByUid",
+        "createdAt"
+      ]
+    },
+    "StaffSummary": {
+      "title": "StaffSummary",
+      "description": "Admin/Advisor-only daily teacher & supervisor absences and official notes.",
+      "type": "object",
+      "properties": {
+        "summaryId": { "type": "string", "enum": ["summary"], "maxLength": 16 },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayId": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "teacherAbsences": { "type": "array", "items": { "type": "object" } },
+        "supervisorAbsences": { "type": "array", "items": { "type": "object" } },
+        "actionsTaken": { "type": "string", "maxLength": 2000 },
+        "studentAbsenceNotes": { "type": "string", "maxLength": 2000 },
+        "advisorNotes": { "type": "string", "maxLength": 2000 },
+        "vicePrincipalNotes": { "type": "string", "maxLength": 2000 },
+        "principalNotes": { "type": "string", "maxLength": 2000 },
+        "hourlyVolumePerStudent": { "type": "integer" },
+        "updatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "summaryId",
+        "schoolId",
+        "dayId",
+        "teacherAbsences",
+        "supervisorAbsences",
+        "actionsTaken",
+        "studentAbsenceNotes",
+        "advisorNotes",
+        "vicePrincipalNotes",
+        "principalNotes",
+        "hourlyVolumePerStudent",
+        "updatedByUid",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only immutable audit entry tracking every absence creation, undo, justification, or class clear.",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayId": { "type": "string", "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "classId": { "type": "string", "maxLength": 32 },
+        "periodIndex": { "type": "integer" },
+        "action": {
+          "type": "string",
+          "enum": [
+            "mark",
+            "mark_absent",
+            "undo",
+            "justify",
+            "unjustify",
+            "carry_over",
+            "restore",
+            "update_periods",
+            "update",
+            "clear_class",
+            "admin_student",
+            "admin_teacher",
+            "admin_room",
+            "admin_schedule"
+          ],
+          "maxLength": 24
+        },
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "maxLength": 80 },
+        "timestampMs": { "type": "integer" },
+        "details": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "logId",
+        "schoolId",
+        "dayId",
+        "studentId",
+        "studentName",
+        "classId",
+        "action",
+        "actorUid",
+        "actorName",
+        "timestampMs",
+        "createdAt"
+      ]
+    },
+    "EncryptedDaySlice": {
+      "title": "EncryptedDaySlice",
+      "description": "Legacy encrypted AES-256-GCM daily slice retained read-only with writes restricted to isAdmin().",
+      "type": "object",
+      "properties": {
+        "sliceId": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayId": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "iv": { "type": "string", "maxLength": 32, "minLength": 12, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "ciphertext": { "type": "string", "maxLength": 65536, "minLength": 16, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "keyFingerprint": { "type": "string", "maxLength": 64, "minLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "updatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "revision": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sliceId",
+        "schoolId",
+        "dayId",
+        "iv",
+        "ciphertext",
+        "keyFingerprint",
+        "updatedByUid",
+        "revision",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EncryptedSchoolConfig": {
+      "title": "EncryptedSchoolConfig",
+      "description": "Legacy encrypted AES-256-GCM school configuration slice retained read-only with writes restricted to isAdmin().",
+      "type": "object",
+      "properties": {
+        "configId": { "type": "string", "enum": ["schedule", "roster"], "maxLength": 16, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schoolId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "iv": { "type": "string", "maxLength": 32, "minLength": 12, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "ciphertext": { "type": "string", "maxLength": 524288, "minLength": 16, "pattern": "^[A-Za-z0-9_\\-]+$" },
+        "keyFingerprint": { "type": "string", "maxLength": 64, "minLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "updatedByUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "revision": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "configId",
+        "schoolId",
+        "iv",
+        "ciphertext",
+        "keyFingerprint",
+        "updatedByUid",
+        "revision",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator lookup registry."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Isolated user PII profiles readable only by owner or admin."
+    },
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/SchoolWorkspace" },
+      "description": "School workspace configuration and E2EE key fingerprint."
+    },
+    "/schools/{schoolId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/SchoolMember" },
+      "description": "Authorized and pending staff members with assigned class scopes."
+    },
+    "/schools/{schoolId}/publicDirectory/{dirId}": {
+      "schema": { "$ref": "#/entities/PublicStaffDirectory" },
+      "description": "Pre-login public dropdown directory containing only teacher/supervisor names."
+    },
+    "/schools/{schoolId}/appConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfigDoc" },
+      "description": "Structured authenticated schedules and notices."
+    },
+    "/schools/{schoolId}/classRosters/{classDocId}": {
+      "schema": { "$ref": "#/entities/ClassRoster" },
+      "description": "Per-class student rosters strictly isolated by teacher assignedClasses."
+    },
+    "/schools/{schoolId}/days/{dayId}/absences/{absenceDocId}": {
+      "schema": { "$ref": "#/entities/PeriodAbsence" },
+      "description": "Per-student per-period absence records with creator ownership and colleague justification exception."
+    },
+    "/schools/{schoolId}/days/{dayId}/periodChecks/{checkDocId}": {
+      "schema": { "$ref": "#/entities/PeriodCheckRecord" },
+      "description": "Per-class per-period verification records."
+    },
+    "/schools/{schoolId}/days/{dayId}/dismissed/{dismissedDocId}": {
+      "schema": { "$ref": "#/entities/DismissedCarryOver" },
+      "description": "Cleared carry-over attendance markers."
+    },
+    "/schools/{schoolId}/days/{dayId}/staffSummary/{summaryId}": {
+      "schema": { "$ref": "#/entities/StaffSummary" },
+      "description": "Admin/Advisor daily staff absence summary and official notes."
+    },
+    "/schools/{schoolId}/days/{dayId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only immutable audit trail for every attendance action."
+    },
+    "/schools/{schoolId}/configs/{configId}": {
+      "schema": { "$ref": "#/entities/EncryptedSchoolConfig" },
+      "description": "Legacy encrypted school configuration retained read-only with writes restricted to isAdmin()."
+    },
+    "/schools/{schoolId}/days/{dayId}/slices/{sliceId}": {
+      "schema": { "$ref": "#/entities/EncryptedDaySlice" },
+      "description": "Legacy encrypted daily slices retained read-only with writes restricted to isAdmin()."
+    }
+  }
+}
