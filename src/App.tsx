@@ -414,11 +414,31 @@ export default function App() {
   const lastBackExitWarnRef = useRef<number>(0);
   const bypassBackExitRef = useRef<boolean>(false);
 
-  const ensureBackGuard = useCallback(() => {
+  const activeLayerKeyRef = useRef<string>('root');
+  activeLayerKeyRef.current = accountOpen
+    ? 'modal:account'
+    : smartScheduleOpen
+      ? 'modal:schedule'
+      : activeTab !== 'capture'
+        ? `tab:${activeTab}`
+        : 'root';
+
+  const ensureBackGuard = useCallback((layerKey?: string) => {
     if (typeof window === 'undefined') return;
     try {
-      if (!window.history.state || !window.history.state.cemGuard) {
-        window.history.pushState({ cemGuard: true }, '');
+      const cur = window.history.state as
+        | { cemGuard?: boolean; armed?: boolean; layerKey?: string }
+        | null;
+      const targetLayer = layerKey || activeLayerKeyRef.current || 'root';
+      if (!cur || !cur.cemGuard || !cur.armed) {
+        window.history.pushState({ cemGuard: true, armed: true, layerKey: 'root' }, '');
+        if (targetLayer !== 'root') {
+          window.history.pushState({ cemGuard: true, armed: true, layerKey: targetLayer }, '');
+        }
+        return;
+      }
+      if (targetLayer !== 'root' && cur.layerKey !== targetLayer) {
+        window.history.pushState({ cemGuard: true, armed: true, layerKey: targetLayer }, '');
       }
     } catch {
       // ignore restricted history environments
@@ -431,7 +451,11 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    ensureBackGuard();
+
+    const armFromUserGesture = () => {
+      ensureBackGuard(activeLayerKeyRef.current);
+    };
+
     const handlePopState = () => {
       if (bypassBackExitRef.current) {
         bypassBackExitRef.current = false;
@@ -439,28 +463,31 @@ export default function App() {
       }
       if (accountOpenRef.current) {
         setAccountOpen(false);
-        ensureBackGuard();
         return;
       }
       if (smartScheduleOpenRef.current) {
         setSmartScheduleOpen(false);
-        ensureBackGuard();
         return;
       }
       if (activeTabRef.current === 'capture' && captureBackHandlerRef.current?.()) {
-        ensureBackGuard();
         return;
       }
       if (activeTabRef.current !== 'capture') {
         setActiveTab('capture');
-        ensureBackGuard();
         return;
       }
       const now = Date.now();
       if (now - lastBackExitWarnRef.current > 2400) {
         lastBackExitWarnRef.current = now;
         notifyRef.current('اضغط زر الرجوع مرة أخرى للخروج من التطبيق', 'info');
-        ensureBackGuard();
+        try {
+          window.history.pushState(
+            { cemGuard: true, armed: false, layerKey: 'exit-warn' },
+            ''
+          );
+        } catch {
+          // ignore restricted history environments
+        }
       } else {
         bypassBackExitRef.current = true;
         window.history.back();
@@ -469,15 +496,28 @@ export default function App() {
         }, 600);
       }
     };
+
+    window.addEventListener('pointerup', armFromUserGesture, { capture: true, passive: true });
+    window.addEventListener('touchend', armFromUserGesture, { capture: true, passive: true });
+    window.addEventListener('click', armFromUserGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', armFromUserGesture, { capture: true, passive: true });
     window.addEventListener('popstate', handlePopState);
     return () => {
+      window.removeEventListener('pointerup', armFromUserGesture, true);
+      window.removeEventListener('touchend', armFromUserGesture, true);
+      window.removeEventListener('click', armFromUserGesture, true);
+      window.removeEventListener('keydown', armFromUserGesture, true);
       window.removeEventListener('popstate', handlePopState);
     };
   }, [ensureBackGuard]);
 
   useEffect(() => {
-    if (accountOpen || smartScheduleOpen || activeTab !== 'capture') {
-      ensureBackGuard();
+    if (accountOpen) {
+      ensureBackGuard('modal:account');
+    } else if (smartScheduleOpen) {
+      ensureBackGuard('modal:schedule');
+    } else if (activeTab !== 'capture') {
+      ensureBackGuard(`tab:${activeTab}`);
     }
   }, [accountOpen, smartScheduleOpen, activeTab, ensureBackGuard]);
 

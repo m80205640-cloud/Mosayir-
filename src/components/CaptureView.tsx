@@ -98,7 +98,7 @@ interface CaptureViewProps {
   teacherDuty?: TeacherDutyStatus | null;
   teacherRoomsToggleSignal?: number;
   registerBackHandler?: (fn: (() => boolean) | null) => void;
-  onEnsureBackGuard?: () => void;
+  onEnsureBackGuard?: (layerKey?: string) => void;
   onTeacherClassOverrideChange?: (classId: string | null) => void;
   onSelectClass: (classId: string) => void;
   onToggleStudentAbsence: (
@@ -244,8 +244,12 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   }, [registerBackHandler, quickSearchOpen, quickEditOpen, showMobileDetail]);
 
   useEffect(() => {
-    if (quickSearchOpen || quickEditOpen || showMobileDetail) {
-      onEnsureBackGuard?.();
+    if (quickSearchOpen) {
+      onEnsureBackGuard?.('capture:search');
+    } else if (quickEditOpen) {
+      onEnsureBackGuard?.('capture:edit');
+    } else if (showMobileDetail) {
+      onEnsureBackGuard?.('capture:detail');
     }
   }, [quickSearchOpen, quickEditOpen, showMobileDetail, onEnsureBackGuard]);
 
@@ -755,6 +759,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
       warnIfPeriodAlreadyRecorded(list[0].classId, periodIndex, roomName);
     }
     setShowMobileDetail(true);
+    onEnsureBackGuard?.('capture:detail');
     scrollDetailToTop();
   };
 
@@ -1557,6 +1562,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                 onClick={() => {
                   setQuickSearchQuery('');
                   setQuickSearchOpen(true);
+                  onEnsureBackGuard?.('capture:search');
                 }}
                 className="min-h-[38px] px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 title="بحث شامل عن قاعة أو تلميذ أو أستاذ"
@@ -1654,9 +1660,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
             <div className="w-full grid grid-cols-8 gap-1.5">
               {PERIODS.map((p) => {
                 const isLive = isViewingToday && livePeriodIndex === p.index;
-                const hasPeriodAbsence = Object.values(record.studentAbsences).some(
-                  (a) => !a.justified && !!resolveAbsencePeriods(a, activeDate, state)[p.index]
-                );
                 return (
                   <button
                     key={p.index}
@@ -1675,10 +1678,10 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                     }`}
                   >
                     <span>ح{p.index + 1}</span>
-                    {hasPeriodAbsence && (
+                    {isLive && (
                       <span
                         className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_6px_#f43f5e]"
-                        aria-hidden="true"
+                        aria-label="الحصة الحالية حسب التوقيت"
                       />
                     )}
                   </button>
@@ -1710,7 +1713,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   لا توجد قاعة مبرمجة لك في الحصة ح{periodIndex + 1}.
                 </div>
               ) : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2.5 pt-1">
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 pt-1">
                   {visibleRooms.map((room) => {
                     const sessions = roomMap[room] || [];
                     const isActive = room === selectedRoom;
@@ -1749,7 +1752,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                         key={room}
                         type="button"
                         onClick={() => openRoom(room)}
-                        className={`relative min-h-[106px] p-2.5 pt-3 rounded-2xl border text-right transition-all flex flex-col justify-between ${
+                        className={`relative min-h-[104px] px-2 py-2.5 sm:p-2.5 rounded-2xl border text-right transition-all flex flex-col justify-between ${
                           hasAbsenceHighlight
                             ? isActive
                               ? 'bg-rose-950/50 border-2 border-rose-400 text-white shadow-md'
@@ -1769,23 +1772,26 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                       >
                         {badgeAbsCount > 0 && (hasAbsenceHighlight || !isCheckedVisual) ? (
                           <span
-                            className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-rose-500 text-white font-mono-num text-[11px] font-extrabold flex items-center justify-center shadow-md"
+                            className="absolute -top-1.5 -left-1.5 z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-rose-500 text-white font-mono-num text-[11px] font-extrabold flex items-center justify-center shadow-md"
                             title={`غيابات الحصة: ${badgeAbsCount}`}
                           >
                             {badgeAbsCount}
                           </span>
                         ) : isCheckedVisual ? (
                           <span
-                            className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md"
+                            className="absolute -top-1.5 -left-1.5 z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md"
                             aria-label="تم فحص القاعة"
                           >
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
                           </span>
                         ) : null}
 
-                        <div className="flex items-center justify-between gap-1.5 w-full">
+                        <div className="flex items-center justify-between gap-1 w-full">
+                          <span className="text-[11px] sm:text-xs font-extrabold text-slate-200 truncate leading-tight">
+                            {room}
+                          </span>
                           <span
-                            className="w-7 h-7 rounded-lg flex items-center justify-center text-sm shrink-0 border"
+                            className="w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 border"
                             style={
                               subjVisual
                                 ? {
@@ -1806,9 +1812,6 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                               <DoorOpen className="w-3.5 h-3.5 text-sky-400" />
                             )}
                           </span>
-                          <span className="text-xs font-bold text-slate-300 truncate">
-                            {room}
-                          </span>
                         </div>
 
                         {isEmpty ? (
@@ -1820,7 +1823,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                             <div className="text-lg sm:text-xl font-extrabold font-mono-num text-white text-center tracking-tight leading-tight py-0.5 truncate">
                               {sessions.map((s) => s.classId).join(' + ')}
                             </div>
-                            <div className="text-[11px] font-semibold text-slate-400 truncate w-full text-right">
+                            <div className="text-[10.5px] sm:text-[11px] font-semibold text-slate-400 truncate w-full text-center">
                               {sessions[0]?.teacherName}
                             </div>
                           </>
@@ -1914,6 +1917,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                         setLetterFilter('');
                         setSearchQuery('');
                         setShowMobileDetail(true);
+                        onEnsureBackGuard?.('capture:detail');
                         warnIfPeriodAlreadyRecorded(c, periodIndex);
                       }}
                       className={`relative min-h-[72px] p-2.5 rounded-2xl border text-right transition-all flex flex-col justify-between ${
@@ -2020,6 +2024,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   onClick={() => {
                     setQuickSearchQuery('');
                     setQuickSearchOpen(true);
+                    onEnsureBackGuard?.('capture:search');
                   }}
                   className="min-h-[40px] px-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-extrabold flex items-center gap-1 whitespace-nowrap transition-colors"
                   title="بحث شامل عن قاعة أو تلميذ أو أستاذ"
@@ -2032,7 +2037,10 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               {effectiveClassId && canManageRoomsAndSchedules && (
                 <button
                   type="button"
-                  onClick={() => setQuickEditOpen(true)}
+                  onClick={() => {
+                    setQuickEditOpen(true);
+                    onEnsureBackGuard?.('capture:edit');
+                  }}
                   className="min-h-[40px] px-2.5 rounded-xl bg-slate-800 hover:bg-sky-900/60 border border-slate-700 hover:border-sky-400/60 text-sky-200 text-xs font-bold flex items-center gap-1 whitespace-nowrap transition-colors"
                   title="تعديل قاعة أو مادة أو أستاذ هذه الحصة"
                 >
