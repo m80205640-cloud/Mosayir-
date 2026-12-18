@@ -415,8 +415,20 @@ export default function App() {
   const activeTabRef = useRef<TabId>(activeTab);
   activeTabRef.current = activeTab;
   const lastBackExitWarnRef = useRef<number>(0);
-  const lastGuardPushAtRef = useRef<number>(0);
+  const lastBackHandledAtRef = useRef<number>(0);
   const bypassBackExitRef = useRef<boolean>(false);
+
+  const layerToHash = useCallback((layerKey: string): string => {
+    if (layerKey === 'modal:account') return '#account';
+    if (layerKey === 'modal:notes') return '#notes';
+    if (layerKey === 'modal:schedule') return '#schedule';
+    if (layerKey === 'bar:date') return '#date';
+    if (layerKey === 'capture:search') return '#search';
+    if (layerKey === 'capture:edit') return '#edit';
+    if (layerKey === 'capture:detail') return '#room';
+    if (layerKey.startsWith('tab:')) return `#${layerKey.slice(4)}`;
+    return '#app';
+  }, []);
 
   const activeLayerKeyRef = useRef<string>('root');
   activeLayerKeyRef.current = accountOpen
@@ -431,47 +443,42 @@ export default function App() {
             ? `tab:${activeTab}`
             : 'root';
 
-  const ensureBackGuard = useCallback((layerKey?: string) => {
-    if (typeof window === 'undefined') return;
-    try {
-      const cur = window.history.state as
-        | { cemGuard?: boolean; depth?: number; layerKey?: string }
-        | null;
-      const targetLayer = layerKey || activeLayerKeyRef.current || 'root';
-      const now = Date.now();
-      if (!cur || !cur.cemGuard || typeof cur.depth !== 'number') {
-        window.history.replaceState({ cemGuard: true, depth: 0, layerKey: 'base' }, '');
-        window.history.pushState({ cemGuard: true, depth: 1, layerKey: targetLayer }, '');
-        lastGuardPushAtRef.current = now;
-        return;
+  const ensureBackGuard = useCallback(
+    (layerKey?: string) => {
+      if (typeof window === 'undefined') return;
+      try {
+        const cur = window.history.state as { cemBack?: boolean; layerKey?: string } | null;
+        const targetLayer = layerKey || activeLayerKeyRef.current || 'root';
+        const basePath = `${window.location.pathname}${window.location.search}`;
+        if (!cur || !cur.cemBack) {
+          // Only push during real user interactions — Chrome skips unactivated entries
+          window.history.pushState(
+            { cemBack: true, layerKey: 'root' },
+            '',
+            `${basePath}#app`
+          );
+          if (targetLayer !== 'root') {
+            window.history.pushState(
+              { cemBack: true, layerKey: targetLayer },
+              '',
+              `${basePath}${layerToHash(targetLayer)}`
+            );
+          }
+          return;
+        }
+        if (targetLayer !== 'root' && cur.layerKey !== targetLayer) {
+          window.history.pushState(
+            { cemBack: true, layerKey: targetLayer },
+            '',
+            `${basePath}${layerToHash(targetLayer)}`
+          );
+        }
+      } catch {
+        // ignore restricted history environments
       }
-      if (cur.depth === 0) {
-        window.history.pushState({ cemGuard: true, depth: 1, layerKey: targetLayer }, '');
-        lastGuardPushAtRef.current = now;
-        return;
-      }
-      if (cur.depth === 1 && (now - lastGuardPushAtRef.current > 150 || targetLayer !== 'root')) {
-        window.history.pushState({ cemGuard: true, depth: 2, layerKey: targetLayer }, '');
-        lastGuardPushAtRef.current = now;
-      }
-    } catch {
-      // ignore restricted history environments
-    }
-  }, []);
-
-  const refillGuardAfterPop = useCallback((landedDepth: number) => {
-    if (typeof window === 'undefined') return;
-    try {
-      const nextDepth = landedDepth < 1 ? 1 : 2;
-      window.history.pushState(
-        { cemGuard: true, depth: nextDepth, layerKey: activeLayerKeyRef.current || 'root' },
-        ''
-      );
-      lastGuardPushAtRef.current = Date.now();
-    } catch {
-      // ignore restricted history environments
-    }
-  }, []);
+    },
+    [layerToHash]
+  );
 
   const registerCaptureBackHandler = useCallback((fn: (() => boolean) | null) => {
     captureBackHandlerRef.current = fn;
@@ -480,72 +487,72 @@ export default function App() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Seed initial history cushion immediately on mount so Back before any tap won't exit
-    ensureBackGuard(activeLayerKeyRef.current);
+    // Clear any stale hash on reload without adding a skippable history entry
+    if (window.location.hash && window.location.hash !== '#') {
+      try {
+        const basePath = `${window.location.pathname}${window.location.search}`;
+        window.history.replaceState(null, '', basePath);
+      } catch {
+        // ignore
+      }
+    }
 
     const armFromUserGesture = () => {
       ensureBackGuard(activeLayerKeyRef.current);
     };
 
-    const handlePopState = (event: PopStateEvent) => {
+    const handleBackNavigation = () => {
       if (bypassBackExitRef.current) {
         bypassBackExitRef.current = false;
         return;
       }
-      const stateObj = event.state as { cemGuard?: boolean; depth?: number } | null;
-      const landedDepth =
-        stateObj && stateObj.cemGuard && typeof stateObj.depth === 'number' ? stateObj.depth : 0;
+      const now = Date.now();
+      if (now - lastBackHandledAtRef.current < 40) return;
+      lastBackHandledAtRef.current = now;
 
       if (accountOpenRef.current) {
         setAccountOpen(false);
-        refillGuardAfterPop(landedDepth);
         return;
       }
       if (notesModalOpenRef.current) {
         setNotesModalOpen(false);
-        refillGuardAfterPop(landedDepth);
         return;
       }
       if (smartScheduleOpenRef.current) {
         setSmartScheduleOpen(false);
-        refillGuardAfterPop(landedDepth);
         return;
       }
       if (dateBarOpenRef.current) {
         setDateBarOpen(false);
-        refillGuardAfterPop(landedDepth);
         return;
       }
       if (activeTabRef.current === 'capture' && captureBackHandlerRef.current?.()) {
-        refillGuardAfterPop(landedDepth);
         return;
       }
       if (activeTabRef.current === 'followup' && followupSubTabRef.current !== 'yesterday') {
         setFollowupSubTab('yesterday');
-        refillGuardAfterPop(landedDepth);
         return;
       }
       if (activeTabRef.current !== 'capture') {
         setActiveTab('capture');
-        refillGuardAfterPop(landedDepth);
         return;
       }
 
-      const now = Date.now();
       if (now - lastBackExitWarnRef.current > 2500) {
         lastBackExitWarnRef.current = now;
         notifyRef.current('اضغط زر الرجوع مرة أخرى للخروج من التطبيق', 'info');
-        refillGuardAfterPop(landedDepth);
+        try {
+          const basePath = `${window.location.pathname}${window.location.search}`;
+          window.history.pushState({ cemBack: true, layerKey: 'root' }, '', `${basePath}#app`);
+        } catch {
+          // ignore
+        }
       } else {
         bypassBackExitRef.current = true;
         try {
-          if (landedDepth > 0) {
-            window.history.go(-(landedDepth + 1));
-          } else {
-            window.history.back();
-          }
-        } catch {
           window.history.back();
+        } catch {
+          // ignore
         }
         window.setTimeout(() => {
           bypassBackExitRef.current = false;
@@ -557,17 +564,24 @@ export default function App() {
     window.addEventListener('touchend', armFromUserGesture, { capture: true, passive: true });
     window.addEventListener('click', armFromUserGesture, { capture: true, passive: true });
     window.addEventListener('keydown', armFromUserGesture, { capture: true, passive: true });
-    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('popstate', handleBackNavigation);
+    window.addEventListener('hashchange', handleBackNavigation);
     return () => {
       window.removeEventListener('pointerup', armFromUserGesture, true);
       window.removeEventListener('touchend', armFromUserGesture, true);
       window.removeEventListener('click', armFromUserGesture, true);
       window.removeEventListener('keydown', armFromUserGesture, true);
-      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('popstate', handleBackNavigation);
+      window.removeEventListener('hashchange', handleBackNavigation);
     };
-  }, [ensureBackGuard, refillGuardAfterPop]);
+  }, [ensureBackGuard]);
 
   useEffect(() => {
+    const cur =
+      typeof window !== 'undefined'
+        ? (window.history.state as { cemBack?: boolean } | null)
+        : null;
+    if (!cur?.cemBack) return;
     if (accountOpen) {
       ensureBackGuard('modal:account');
     } else if (notesModalOpen) {
