@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مقارنة النماذج والألوان - مسيّر الغيابات</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px 12px 40px;
+      background: #050811;
+      color: #f8fafc;
+    }
+    .header-box {
+      max-width: 1120px;
+      margin: 0 auto 18px;
+      text-align: center;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    h1 {
+      font-size: 19px;
+      margin: 0 0 6px;
+      font-weight: 900;
+    }
+    .subtitle {
+      color: #94a3b8;
+      font-size: 13px;
+      margin: 0;
+    }
+    .grid-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(305px, 1fr));
+      gap: 18px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .showcase {
+      border-radius: 24px;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .badge-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 900;
+      padding: 7px 14px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    /* 1: Emerald Glass */
+    .t1 {
+      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.18), transparent 45%),
+                  linear-gradient(160deg, #0b1328 0%, #070b18 100%);
+      border-color: rgba(52, 211, 153, 0.4);
+      box-shadow: 0 18px 40px -18px rgba(16, 185, 129, 0.3);
+    }
+    .t1 .badge-title { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.45); }
+    .t1 .bar {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .t1 .periods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .t1 .p-btn {
+      text-align: center;
+      padding: 8px 0;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+    }
+    .t1 .p-btn.active {
+      background: linear-gradient(135deg, #34d399, #14b8a6);
+      color: #042f2e;
+      border-color: transparent;
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.45);
+    }
+    .t1 .rooms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .t1 .room {
+      position: relative;
+      border-radius: 18px;
+      padding: 10px 7px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .t1 .room.ok { border: 2px solid #34d399; background: rgba(16, 185, 129, 0.12); box-shadow: 0 0 18px -6px rgba(52, 211, 153, 0.55); }
+    .t1 .room.abs { border: 2px solid #fb7185; background: rgba(244, 63, 94, 0.14); box-shadow: 0 0 18px -6px rgba(251, 113, 133, 0.55); }
+    .t1 .pinned {
+      border-radius: 18px;
+      padding: 12px;
+      background: linear-gradient(145deg, rgba(30, 27, 75, 0.85), rgba(15, 23, 42, 0.92));
+      border: 1px solid rgba(251, 113, 133, 0.55);
+    }
+
+    /* 2: Royal Navy & Gold */
+    .t2 {
+      background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.15), transparent 45%),
+                  linear-gradient(160deg, #0c1220 0%, #060911 100%);
+      border-color: rgba(245, 158, 11, 0.45);
+      box-shadow: 0 18px 40px -18px rgba(245, 158, 11, 0.25);
+    }
+    .t2 .badge-title { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .t2 .bar {
+      background: #111827;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .t2 .periods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .t2 .p-btn {
+      text-align: center;
+      padding: 8px 0;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #111827;
+      border: 1px solid #1f2937;
+      color: #cbd5e1;
+    }
+    .t2 .p-btn.active {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #1c1917;
+      border-color: #fde68a;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.4);
+    }
+    .t2 .rooms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .t2 .room {
+      position: relative;
+      border-radius: 16px;
+      padding: 10px 7px;
+      background: #111827;
+      border: 1px solid #1e293b;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .t2 .room.ok { border: 2px solid #22c55e; background: rgba(34, 197, 94, 0.1); }
+    .t2 .room.abs { border: 2px solid #ef4444; background: rgba(239, 68, 68, 0.12); }
+    .t2 .room.sel { border: 2px solid #fbbf24; background: rgba(245, 158, 11, 0.1); }
+    .t2 .pinned {
+      border-radius: 16px;
+      padding: 12px;
+      background: #111827;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    /* 3: Clear Daylight */
+    .t3 {
+      background: linear-gradient(160deg, #f8fafc 0%, #eef2f7 100%);
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+    .t3 .badge-title { background: #0f172a; color: #f8fafc; }
+    .t3 .bar {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .t3 .periods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .t3 .p-btn {
+      text-align: center;
+      padding: 8px 0;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+    }
+    .t3 .p-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+    .t3 .rooms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .t3 .room {
+      position: relative;
+      border-radius: 16px;
+      padding: 10px 7px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .t3 .room.ok { border: 2px solid #16a34a; background: #f0fdf4; }
+    .t3 .room.abs { border: 2px solid #e11d48; background: #fff1f2; }
+    .t3 .pinned {
+      border-radius: 16px;
+      padding: 12px;
+      background: #ffffff;
+      border: 1.5px solid #fda4af;
+    }
+
+    .r-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; }
+    .r-cls { text-align: center; font-size: 19px; font-weight: 900; }
+    .r-tchr { text-align: center; font-size: 10px; opacity: 0.78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .float-ok, .float-abs {
+      position: absolute; top: -7px; left: -7px;
+      width: 22px; height: 22px; border-radius: 999px;
+      font-size: 11px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+    .float-ok { background: #22c55e; color: #052e16; }
+    .float-abs { background: #f43f5e; color: #ffffff; }
+    .p-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 10px; border-radius: 12px; margin-top: 8px;
+      background: rgba(0, 0, 0, 0.25); font-size: 12px; font-weight: 800;
+    }
+    .t3 .p-row { background: #f8fafc; border: 1px solid #e2e8f0; }
+    .btn-m { padding: 4px 12px; border-radius: 8px; background: #34d399; color: #042f2e; font-size: 11px; font-weight: 900; }
+  </style>
+</head>
+<body>
+  <div class="header-box">
+    <h1>مقارنة بصرية بين النماذج المقترحة للتطبيق</h1>
+    <p class="subtitle">هذا العرض للمعاينة والاختيار فقط — لم يتم تعديل التطبيق الأصلي بعد. اختر الرقم الذي يعجبك وأخبرني.</p>
+  </div>
+
+  <div class="grid-wrap">
+    <!-- 1: Emerald Glass -->
+    <div class="showcase t1">
+      <div class="badge-title">1 — الزجاج الليلي والزمرد (مريح وعصري)</div>
+      <div class="bar">
+        <span style="font-weight:800;font-size:13px;">متوسطة بوعمامة 2</span>
+        <span style="font-size:11px;color:#6ee7b7;font-weight:800;">● متزامن</span>
+      </div>
+      <div class="periods">
+        <div class="p-btn active">ح1 ●</div>
+        <div class="p-btn">ح2</div>
+        <div class="p-btn">ح3</div>
+        <div class="p-btn">ح4</div>
+      </div>
+      <div class="rooms">
+        <div class="room ok">
+          <span class="float-ok">✓</span>
+          <div class="r-top"><span>قاعة 3</span><span>📖</span></div>
+          <div class="r-cls">3م4</div>
+          <div class="r-tchr">أ. زرقي</div>
+        </div>
+        <div class="room abs">
+          <span class="float-abs">3</span>
+          <div class="r-top"><span>قاعة 2</span><span>🔢</span></div>
+          <div class="r-cls">3م5</div>
+          <div class="r-tchr">أ. الحصار أمينة</div>
+        </div>
+        <div class="room">
+          <div class="r-top"><span>قاعة 1</span><span>⚛️</span></div>
+          <div class="r-cls">2م6</div>
+          <div class="r-tchr">أ. ناصر رميساء</div>
+        </div>
+      </div>
+      <div class="pinned">
+        <div style="font-size:12px;font-weight:900;color:#fda4af;">● غائبو الأمس والآن (2)</div>
+        <div class="p-row">
+          <span>2 · بداش فراح</span>
+          <span class="btn-m">مبرّر</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2: Royal Navy & Gold -->
+    <div class="showcase t2">
+      <div class="badge-title">2 — المؤسسة الملكي (فخم ورسمي)</div>
+      <div class="bar">
+        <span style="font-weight:800;font-size:13px;color:#fef3c7;">متوسطة بوعمامة 2</span>
+        <span style="font-size:11px;color:#fbbf24;font-weight:800;">الإدارة ✓</span>
+      </div>
+      <div class="periods">
+        <div class="p-btn active">ح1 ●</div>
+        <div class="p-btn">ح2</div>
+        <div class="p-btn">ح3</div>
+        <div class="p-btn">ح4</div>
+      </div>
+      <div class="rooms">
+        <div class="room ok">
+          <span class="float-ok">✓</span>
+          <div class="r-top"><span>قاعة 3</span><span>📖</span></div>
+          <div class="r-cls">3م4</div>
+          <div class="r-tchr">أ. زرقي</div>
+        </div>
+        <div class="room abs">
+          <span class="float-abs">3</span>
+          <div class="r-top"><span>قاعة 2</span><span>🔢</span></div>
+          <div class="r-cls">3م5</div>
+          <div class="r-tchr">أ. الحصار أمينة</div>
+        </div>
+        <div class="room sel">
+          <div class="r-top"><span>قاعة 1</span><span>⚛️</span></div>
+          <div class="r-cls" style="color:#fde68a;">2م6</div>
+          <div class="r-tchr">أ. ناصر رميساء</div>
+        </div>
+      </div>
+      <div class="pinned">
+        <div style="font-size:12px;font-weight:900;color:#fcd34d;">● غائبو الأمس والآن (2)</div>
+        <div class="p-row">
+          <span>2 · بداش فراح</span>
+          <span class="btn-m" style="background:#fbbf24;color:#1c1917;">مبرّر</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3: Clear Daylight -->
+    <div class="showcase t3">
+      <div class="badge-title">3 — النهار الصافي (واضح تحت الشمس)</div>
+      <div class="bar">
+        <span style="font-weight:800;font-size:13px;">متوسطة بوعمامة 2</span>
+        <span style="font-size:11px;color:#16a34a;font-weight:800;">● متزامن</span>
+      </div>
+      <div class="periods">
+        <div class="p-btn active">ح1 ●</div>
+        <div class="p-btn">ح2</div>
+        <div class="p-btn">ح3</div>
+        <div class="p-btn">ح4</div>
+      </div>
+      <div class="rooms">
+        <div class="room ok">
+          <span class="float-ok">✓</span>
+          <div class="r-top"><span>قاعة 3</span><span>📖</span></div>
+          <div class="r-cls">3م4</div>
+          <div class="r-tchr">أ. زرقي</div>
+        </div>
+        <div class="room abs">
+          <span class="float-abs">3</span>
+          <div class="r-top"><span>قاعة 2</span><span>🔢</span></div>
+          <div class="r-cls">3م5</div>
+          <div class="r-tchr">أ. الحصار أمينة</div>
+        </div>
+        <div class="room">
+          <div class="r-top"><span>قاعة 1</span><span>⚛️</span></div>
+          <div class="r-cls">2م6</div>
+          <div class="r-tchr">أ. ناصر رميساء</div>
+        </div>
+      </div>
+      <div class="pinned">
+        <div style="font-size:12px;font-weight:900;color:#e11d48;">● غائبو الأمس والآن (2)</div>
+        <div class="p-row">
+          <span>2 · بداش فراح</span>
+          <span class="btn-m">مبرّر</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

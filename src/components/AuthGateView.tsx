@@ -145,7 +145,7 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
     >
       <div className="max-w-5xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Right/Top Hero Visual Card */}
-        <section className="lg:col-span-6 relative rounded-3xl overflow-hidden border border-slate-800 bg-[#0b1120] min-h-[220px] sm:min-h-[280px] lg:min-h-[520px] flex flex-col justify-end shadow-2xl">
+        <section className="keep-white-ink lg:col-span-6 relative rounded-3xl overflow-hidden border border-slate-800 bg-[#0b1120] min-h-[220px] sm:min-h-[280px] lg:min-h-[520px] flex flex-col justify-end shadow-2xl">
           {!heroImgFailed ? (
             <img
               src={HERO_IMAGE_SRC}

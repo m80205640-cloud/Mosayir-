@@ -1120,26 +1120,26 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
 
             {/* Concise Classroom Directive Alert (shown only when unjustified absentees exist) */}
             {totalActivePinnedCount > 0 && (
-              <div className="teacher-room-enter rounded-2xl border bg-gradient-to-l from-rose-950/90 via-[#251020] to-amber-950/80 border-rose-400/60 px-3.5 py-2.5 shadow-md flex items-center gap-2.5">
-                <DoorOpen className="w-5 h-5 text-rose-300 shrink-0" />
-                <p className="text-xs font-bold text-white leading-snug flex-1">
+              <div className="teacher-room-enter rounded-2xl border bg-rose-50 dark:bg-gradient-to-l dark:from-rose-950/90 dark:via-[#251020] dark:to-amber-950/80 border-rose-300 dark:border-rose-400/60 px-3.5 py-2.5 shadow-sm flex items-center gap-2.5">
+                <DoorOpen className="w-5 h-5 text-rose-600 dark:text-rose-300 shrink-0" />
+                <p className="text-xs font-bold text-rose-950 dark:text-white leading-snug flex-1">
                   يُرجى إخراج التلاميذ غير المبرّرين ({totalActivePinnedCount}) لمكتب مستشار التربية ولا يُقبل إلا من يحمل «ورقة الدخول».
                 </p>
               </div>
             )}
 
             {/* Today's Absence Summary per Period + Counter + Carry-Over Button */}
-            <section className="teacher-stagger-1 rounded-2xl bg-[#0f172a] border border-slate-800 p-3.5 space-y-3 shadow-lg">
+            <section className="teacher-stagger-1 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 p-3.5 space-y-3 shadow-sm dark:shadow-lg">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-xs sm:text-sm font-extrabold text-white">
+                  <h3 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
                     غياب اليوم لكل حصة
                   </h3>
                   <span
-                    className={`font-mono-num text-xs font-extrabold px-2.5 py-0.5 rounded-lg border ${
+                    className={`tabular-nums text-xs font-extrabold px-2.5 py-0.5 rounded-lg border ${
                       currentPeriodAbsentCount > 0
-                        ? 'bg-rose-500/20 border-rose-400/60 text-rose-200'
-                        : 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                        ? 'bg-rose-50 border-rose-300 text-rose-700 dark:bg-rose-500/20 dark:border-rose-400/60 dark:text-rose-200'
+                        : 'bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-500/15 dark:border-emerald-500/40 dark:text-emerald-300'
                     }`}
                   >
                     غائب {currentPeriodAbsentCount} / {classStudents.length}
@@ -1175,12 +1175,12 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   return (
                     <div
                       key={p.index}
-                      className={`rounded-xl border px-1 py-1.5 text-center font-mono-num ${
+                      className={`rounded-xl border px-1 py-1.5 text-center tabular-nums ${
                         isCur
-                          ? 'bg-sky-500/20 border-sky-400 text-white ring-1 ring-sky-400/50'
+                          ? 'bg-blue-600 border-blue-700 text-white dark:bg-sky-500/20 dark:border-sky-400 dark:text-white ring-1 ring-blue-500/30 dark:ring-sky-400/50'
                           : cnt > 0
-                            ? 'bg-rose-950/45 border-rose-500/45 text-rose-200'
-                            : 'bg-slate-950/75 border-slate-800 text-slate-400'
+                            ? 'bg-rose-50 border-rose-300 text-rose-700 dark:bg-rose-950/45 dark:border-rose-500/45 dark:text-rose-200'
+                            : 'bg-slate-50 border-slate-200 text-slate-500 dark:bg-slate-950/75 dark:border-slate-800 dark:text-slate-400'
                       }`}
                     >
                       <div className="text-[10px] font-bold">ح{p.index + 1}</div>
@@ -1193,10 +1193,10 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
 
             {/* Section 1: ALL Recorded Absentees in this Class (Current Period, Earlier Today & Yesterday) - Always FIRST at Top */}
             {yesterdayPinnedList.length > 0 && (
-              <section className="teacher-stagger-2 rounded-2xl bg-gradient-to-br from-indigo-950/95 via-[#131c4e]/95 to-slate-950 border border-rose-400/75 p-3.5 sm:p-4 space-y-2.5 shadow-[0_0_24px_-6px_rgba(244,63,94,0.35)]">
+              <section className="teacher-stagger-2 rounded-2xl bg-white dark:bg-gradient-to-br dark:from-indigo-950/95 dark:via-[#131c4e]/95 dark:to-slate-950 border-[1.5px] border-rose-300 dark:border-rose-400/75 p-3.5 sm:p-4 space-y-2.5 shadow-sm dark:shadow-[0_0_24px_-6px_rgba(244,63,94,0.35)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e] shrink-0" />
+                  <h3 className="text-sm sm:text-base font-extrabold text-rose-700 dark:text-white flex items-center gap-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-rose-600 dark:bg-rose-500 shadow-[0_0_8px_#e11d48] shrink-0" />
                     <span>
                       غائبو الأمس والآن ({totalActivePinnedCount})
                     </span>
@@ -1220,7 +1220,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                           'success'
                         );
                       }}
-                      className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold flex items-center gap-1 whitespace-nowrap shrink-0 shadow-sm"
+                      className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-950 text-xs font-extrabold flex items-center gap-1 whitespace-nowrap shrink-0 shadow-sm"
                     >
                       <span>تبرير الكل ({totalActivePinnedCount})</span>
                     </button>
@@ -1245,18 +1245,18 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                       return (
                         <div
                           key={student.id}
-                          className="rounded-2xl bg-[#0b1338]/90 border border-white/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 transition-colors duration-200"
+                          className="rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-[#0b1338]/90 border border-slate-200 dark:border-white/10 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 transition-colors duration-200"
                         >
                           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                            <span className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold font-mono-num shrink-0 bg-rose-500 text-white shadow-sm">
+                            <span className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold font-mono-num shrink-0 bg-rose-600 dark:bg-rose-500 text-white shadow-xs">
                               {num}
                             </span>
 
                             <div className="min-w-0 flex-1">
-                              <div className="text-sm sm:text-[15px] font-extrabold text-white leading-snug break-words">
+                              <div className="text-sm sm:text-[15px] font-extrabold text-slate-900 dark:text-white leading-snug break-words">
                                 {student.name}
                               </div>
-                              <div className="text-[11px] font-bold font-mono-num text-rose-200/85">
+                              <div className="text-[11px] font-bold tabular-nums text-rose-600 dark:text-rose-200/85">
                                 {originType === 'yesterday'
                                   ? `ممدّد ${elapsedDays}ي${earlierPeriodLabels ? ` · ${earlierPeriodLabels}` : ''}`
                                   : earlierPeriodLabels || `ح${periodIndex + 1}`}
@@ -1279,7 +1279,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                                   onNotify(`تم تبرير غياب ${student.name} ✓`, 'success');
                                 }
                               }}
-                              className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 shadow-sm"
+                              className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed dark:text-slate-950 text-xs font-extrabold flex items-center justify-center gap-1 whitespace-nowrap shrink-0 shadow-sm"
                             >
                               <span>مبرّر</span>
                             </button>
@@ -1530,26 +1530,26 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-[#0f172a] border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3">
+      <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3 shadow-xs dark:shadow-none">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm">
-            <span className="font-extrabold text-white">
+            <span className="font-extrabold text-slate-900 dark:text-white">
               الأقسام المفحوصة:{' '}
-              <span className="font-mono-num text-emerald-400">
+              <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
                 {checkedClassesCount} / {state.classes.length}
               </span>
             </span>
-            <span className="text-slate-600 hidden sm:inline">·</span>
-            <span className="font-semibold text-slate-300">
+            <span className="text-slate-300 dark:text-slate-600 hidden sm:inline">·</span>
+            <span className="font-semibold text-slate-600 dark:text-slate-300">
               غائبون اليوم:{' '}
-              <span className="font-mono-num font-extrabold text-rose-400">{totalAbsentToday}</span>
+              <span className="tabular-nums font-extrabold text-rose-600 dark:text-rose-400">{totalAbsentToday}</span>
             </span>
             {totalCarriedActiveToday > 0 && (
               <>
-                <span className="text-slate-600 hidden sm:inline">·</span>
-                <span className="font-semibold text-amber-300">
+                <span className="text-slate-300 dark:text-slate-600 hidden sm:inline">·</span>
+                <span className="font-semibold text-amber-700 dark:text-amber-300">
                   ممدّدون من الأمس:{' '}
-                  <span className="font-mono-num font-extrabold">{totalCarriedActiveToday}</span>
+                  <span className="tabular-nums font-extrabold">{totalCarriedActiveToday}</span>
                 </span>
               </>
             )}
@@ -1564,7 +1564,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   setQuickSearchOpen(true);
                   onEnsureBackGuard?.('capture:search');
                 }}
-                className="min-h-[38px] px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="min-h-[38px] px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:border-amber-400/50 dark:text-amber-200 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 title="بحث شامل عن قاعة أو تلميذ أو أستاذ"
               >
                 <Search className="w-4 h-4 shrink-0" />
@@ -1572,7 +1572,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               </button>
             )}
 
-            <div className="flex items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-xl">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl">
               <button
                 type="button"
                 onClick={() => {
@@ -1581,8 +1581,8 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                 }}
                 className={`min-h-[38px] px-3 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
                   browseMode === 'rooms'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-blue-600 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 القاعات ({visibleRooms.length})
@@ -1595,8 +1595,8 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                 }}
                 className={`min-h-[38px] px-3 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
                   browseMode === 'classes'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-blue-600 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 الأقسام ({isTeacherRestricted ? filteredClasses.length : state.classes.length})
@@ -1605,14 +1605,14 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 pt-2.5 border-t border-slate-800/80">
+        <div className="flex flex-col gap-2 pt-2.5 border-t border-slate-200 dark:border-slate-800/80">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs sm:text-sm font-bold text-slate-300">
+              <div className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">
                 {browseMode === 'rooms'
                   ? 'الحصة الحالية لمعرفة القسم وتسجيل الغياب'
                   : 'الحصة المسجّل عليها الغياب الآن'}{' '}
                 ({currentPeriodInfo?.shift} ·{' '}
-                <span className="font-mono-num">{currentPeriodInfo?.start}</span>):
+                <span className="tabular-nums font-extrabold text-slate-900 dark:text-slate-100">{currentPeriodInfo?.start}</span>):
               </div>
               {isViewingToday && (
                 <button
@@ -1644,8 +1644,8 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   }}
                   className={`min-h-[32px] px-2.5 rounded-lg border text-[11px] font-extrabold flex items-center gap-1.5 transition-colors ${
                     autoPeriodSync
-                      ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
-                      : 'bg-amber-950/50 border-amber-500/40 text-amber-300 hover:bg-amber-900/60'
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/60 dark:border-emerald-500/40 dark:text-emerald-300'
+                      : 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:border-amber-500/40 dark:text-amber-300 dark:hover:bg-amber-900/60'
                   }`}
                 >
                   <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -1669,18 +1669,18 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                       setLetterFilter('');
                       setAutoPeriodSync(isViewingToday && p.index === getDefaultPeriodIndex());
                     }}
-                    className={`relative min-h-[42px] px-1 rounded-full text-xs sm:text-sm font-extrabold font-mono-num border flex items-center justify-center gap-1 transition-colors ${
+                    className={`relative min-h-[42px] px-1 rounded-xl sm:rounded-full text-xs sm:text-sm font-extrabold tabular-nums border flex items-center justify-center gap-1 transition-colors ${
                       periodIndex === p.index
-                        ? 'bg-sky-500 border-sky-400 text-slate-950'
+                        ? 'bg-blue-600 border-blue-700 text-white shadow-xs dark:bg-sky-500 dark:border-sky-400 dark:text-slate-950'
                         : isLive
-                          ? 'bg-slate-900 border-emerald-500/60 text-emerald-300 hover:border-emerald-400'
-                          : 'bg-slate-900 border-slate-800 text-slate-200 hover:border-slate-600'
+                          ? 'bg-emerald-50 border-emerald-500 text-emerald-700 hover:border-emerald-600 dark:bg-slate-900 dark:border-emerald-500/60 dark:text-emerald-300 dark:hover:border-emerald-400'
+                          : 'bg-white border-slate-300 text-slate-700 hover:border-blue-400 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-200 dark:hover:border-slate-600'
                     }`}
                   >
                     <span>ح{p.index + 1}</span>
                     {isLive && (
                       <span
-                        className="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_6px_#f43f5e]"
+                        className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_6px_#f43f5e]"
                         aria-label="الحصة الحالية حسب التوقيت"
                       />
                     )}
@@ -1693,27 +1693,27 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <section
-          className={`lg:col-span-5 bg-[#0f172a] border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3 ${
+          className={`lg:col-span-5 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 shadow-xs dark:shadow-none ${
             showMobileDetail ? 'hidden lg:block' : 'block'
           }`}
         >
           {browseMode === 'rooms' ? (
             <>
               <div className="flex items-center justify-between">
-                <h2 className="text-sm sm:text-base font-extrabold text-white">
+                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
                   مسار القاعات والمخابر ({visibleRooms.length})
                 </h2>
-                <span className="text-xs font-bold text-slate-400 font-mono-num">
+                <span className="text-xs font-extrabold text-blue-700 dark:text-slate-400 tabular-nums">
                   ح{periodIndex + 1}
                 </span>
               </div>
 
               {visibleRooms.length === 0 ? (
-                <div className="py-10 text-center text-xs font-bold text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl px-3">
+                <div className="py-10 text-center text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl px-3">
                   لا توجد قاعة مبرمجة لك في الحصة ح{periodIndex + 1}.
                 </div>
               ) : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 pt-1">
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-1.5 sm:gap-2 pt-1">
                   {visibleRooms.map((room) => {
                     const sessions = roomMap[room] || [];
                     const isActive = room === selectedRoom;
@@ -1752,34 +1752,34 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                         key={room}
                         type="button"
                         onClick={() => openRoom(room)}
-                        className={`relative min-h-[104px] px-2 py-2.5 sm:p-2.5 rounded-2xl border text-right transition-all flex flex-col justify-between ${
+                        className={`relative min-h-[96px] sm:min-h-[104px] px-1.5 py-2 sm:p-2.5 rounded-2xl border text-right transition-all flex flex-col justify-between ${
                           hasAbsenceHighlight
                             ? isActive
-                              ? 'bg-rose-950/50 border-2 border-rose-400 text-white shadow-md'
-                              : 'bg-rose-950/35 border-2 border-rose-500 text-white hover:border-rose-400'
+                              ? 'bg-rose-100/90 border-2 border-rose-600 text-slate-900 shadow-sm dark:bg-rose-950/50 dark:border-rose-400 dark:text-white'
+                              : 'bg-[#fff1f2] border-2 border-[#e11d48] text-slate-900 hover:border-rose-700 dark:bg-rose-950/35 dark:border-rose-500 dark:text-white dark:hover:border-rose-400'
                             : isCheckedVisual
                               ? isActive
-                                ? 'bg-emerald-950/45 border-2 border-emerald-300 text-white shadow-md'
-                                : 'bg-emerald-950/30 border-2 border-emerald-400 text-white hover:border-emerald-300'
+                                ? 'bg-emerald-100/80 border-2 border-emerald-600 text-slate-900 shadow-sm dark:bg-emerald-950/45 dark:border-emerald-300 dark:text-white'
+                                : 'bg-[#f0fdf4] border-2 border-[#16a34a] text-slate-900 hover:border-emerald-700 dark:bg-emerald-950/30 dark:border-emerald-400 dark:text-white dark:hover:border-emerald-300'
                               : isActive
-                                ? 'bg-sky-950/50 border-2 border-sky-400 text-white shadow-sm'
+                                ? 'bg-blue-50 border-2 border-blue-600 text-slate-900 shadow-sm dark:bg-sky-950/50 dark:border-sky-400 dark:text-white'
                                 : isEmpty
-                                  ? 'bg-[#0d1016] border-slate-800/80 text-slate-500 hover:border-slate-700'
+                                  ? 'bg-slate-50 border-slate-200 text-slate-400 hover:border-slate-300 dark:bg-[#0d1016] dark:border-slate-800/80 dark:text-slate-500 dark:hover:border-slate-700'
                                   : roomAbsentOther > 0
-                                    ? 'bg-[#161920] border-amber-500/50 text-white hover:border-amber-400'
-                                    : 'bg-[#161920] border-slate-800 text-white hover:border-slate-600'
+                                    ? 'bg-amber-50/75 border-amber-400 text-slate-900 hover:border-amber-500 dark:bg-[#161920] dark:border-amber-500/50 dark:text-white dark:hover:border-amber-400'
+                                    : 'bg-white border-slate-200 text-slate-900 shadow-[0_2px_8px_rgba(15,23,42,0.05)] hover:border-blue-400 dark:bg-[#161920] dark:border-slate-800 dark:text-white dark:shadow-none dark:hover:border-slate-600'
                         }`}
                       >
                         {badgeAbsCount > 0 && (hasAbsenceHighlight || !isCheckedVisual) ? (
                           <span
-                            className="absolute -top-1.5 -left-1.5 z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-rose-500 text-white font-mono-num text-[11px] font-extrabold flex items-center justify-center shadow-md"
+                            className="absolute -top-1.5 -left-1.5 z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-rose-600 dark:bg-rose-500 text-white tabular-nums text-[11px] font-extrabold flex items-center justify-center shadow-md"
                             title={`غيابات الحصة: ${badgeAbsCount}`}
                           >
                             {badgeAbsCount}
                           </span>
                         ) : isCheckedVisual ? (
                           <span
-                            className="absolute -top-1.5 -left-1.5 z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md"
+                            className="absolute -top-1.5 -left-1.5 z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950 flex items-center justify-center shadow-md"
                             aria-label="تم فحص القاعة"
                           >
                             <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -1787,21 +1787,18 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                         ) : null}
 
                         <div className="flex items-center justify-between gap-1 w-full">
-                          <span className="text-[11px] sm:text-xs font-extrabold text-slate-200 truncate leading-tight">
+                          <span className="text-[11px] sm:text-xs font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap truncate leading-tight">
                             {room}
                           </span>
                           <span
-                            className="w-6 h-6 rounded-lg flex items-center justify-center text-xs shrink-0 border"
+                            className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg flex items-center justify-center text-[11px] sm:text-xs shrink-0 border"
                             style={
                               subjVisual
                                 ? {
-                                    backgroundColor: subjVisual.bgTintDark,
+                                    backgroundColor: `${subjVisual.hex}1a`,
                                     borderColor: `${subjVisual.hex}55`,
                                   }
-                                : {
-                                    backgroundColor: '#0f172a',
-                                    borderColor: '#1e293b',
-                                  }
+                                : undefined
                             }
                             title={sessions[0]?.subject || room}
                             aria-hidden="true"
@@ -1809,21 +1806,21 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                             {subjVisual ? (
                               subjVisual.emoji
                             ) : (
-                              <DoorOpen className="w-3.5 h-3.5 text-sky-400" />
+                              <DoorOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-600 dark:text-sky-400" />
                             )}
                           </span>
                         </div>
 
                         {isEmpty ? (
-                          <span className="text-xs font-semibold text-slate-500 text-center w-full py-2">
+                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 text-center w-full py-2">
                             فارغة
                           </span>
                         ) : (
                           <>
-                            <div className="text-lg sm:text-xl font-extrabold font-mono-num text-white text-center tracking-tight leading-tight py-0.5 truncate">
+                            <div className="text-[17px] sm:text-xl font-extrabold tabular-nums text-slate-950 dark:text-white text-center tracking-normal leading-none py-1 truncate w-full">
                               {sessions.map((s) => s.classId).join(' + ')}
                             </div>
-                            <div className="text-[10.5px] sm:text-[11px] font-semibold text-slate-400 truncate w-full text-center">
+                            <div className="text-[10.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate w-full text-center leading-tight">
                               {sessions[0]?.teacherName}
                             </div>
                           </>
@@ -1835,8 +1832,8 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               )}
 
               {unassignedClasses.length > 0 && (
-                <div className="pt-2 border-t border-slate-800 space-y-2">
-                  <div className="text-xs font-bold text-amber-300">
+                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="text-xs font-bold text-amber-700 dark:text-amber-300">
                     أقسام تدرس حاليًا بدون قاعة محددة ({unassignedClasses.length}):
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1850,7 +1847,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                           setLetterFilter('');
                           setShowMobileDetail(true);
                         }}
-                        className="min-h-[38px] px-2.5 rounded-lg bg-amber-500/15 border border-amber-400/35 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                        className="min-h-[38px] px-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 dark:bg-amber-500/15 dark:border-amber-400/35 text-xs font-bold dark:text-amber-200 dark:hover:bg-amber-500/25"
                       >
                         {s.classId} ({s.subject})
                       </button>
@@ -1862,7 +1859,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
           ) : (
             <>
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-white">
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
                   {isTeacherRestricted
                     ? `أقسامك المبرمجة في ح${periodIndex + 1} (${filteredClasses.length})`
                     : `اختر القسم (${state.classes.length} قسمًا)`}
@@ -1870,7 +1867,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               </div>
 
               {!isTeacherRestricted && (
-                <div className="grid grid-cols-5 gap-1 p-1 bg-slate-950 border border-slate-800 rounded-xl">
+                <div className="grid grid-cols-5 gap-1 p-1 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl">
                   {[
                     { id: 'all', label: 'الكل' },
                     { id: '1', label: '1م' },
@@ -1884,8 +1881,8 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                       onClick={() => setLevelFilter(lvl.id)}
                       className={`min-h-[38px] rounded-lg text-xs font-extrabold transition-colors ${
                         levelFilter === lvl.id
-                          ? 'bg-emerald-500 text-slate-950'
-                          : 'text-slate-300 hover:text-white'
+                          ? 'bg-blue-600 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                       }`}
                     >
                       {lvl.label}
@@ -1894,7 +1891,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                 </div>
               )}
 
-              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2.5 pt-1">
+              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 pt-1">
                 {filteredClasses.map((c) => {
                   const classAbsences = Object.values(record.studentAbsences).filter(
                     (a) => a.classId === c && !a.justified
@@ -1923,39 +1920,39 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                       className={`relative min-h-[72px] p-2.5 rounded-2xl border text-right transition-all flex flex-col justify-between ${
                         hasAbsenceHighlight
                           ? c === effectiveClassId
-                            ? 'bg-rose-950/50 border-2 border-rose-400 text-white'
-                            : 'bg-rose-950/35 border-2 border-rose-500 text-white hover:border-rose-400'
+                            ? 'bg-rose-100/90 border-2 border-rose-600 text-slate-900 dark:bg-rose-950/50 dark:border-rose-400 dark:text-white'
+                            : 'bg-[#fff1f2] border-2 border-[#e11d48] text-slate-900 hover:border-rose-700 dark:bg-rose-950/35 dark:border-rose-500 dark:text-white dark:hover:border-rose-400'
                           : isCheckedVisual
                             ? c === effectiveClassId
-                              ? 'bg-emerald-950/45 border-2 border-emerald-300 text-white'
-                              : 'bg-emerald-950/30 border-2 border-emerald-400 text-white hover:border-emerald-300'
+                              ? 'bg-emerald-100/80 border-2 border-emerald-600 text-slate-900 dark:bg-emerald-950/45 dark:border-emerald-300 dark:text-white'
+                              : 'bg-[#f0fdf4] border-2 border-[#16a34a] text-slate-900 hover:border-emerald-700 dark:bg-emerald-950/30 dark:border-emerald-400 dark:text-white dark:hover:border-emerald-300'
                             : c === effectiveClassId
-                              ? 'bg-sky-500/20 border-2 border-sky-400 text-white'
+                              ? 'bg-blue-50 border-2 border-blue-600 text-slate-900 dark:bg-sky-500/20 dark:border-sky-400 dark:text-white'
                               : classAbsentOther > 0
-                                ? 'bg-[#161920] border-amber-500/50 text-white'
-                                : 'bg-[#161920] border-slate-800 text-white hover:border-slate-600'
+                                ? 'bg-amber-50/75 border-amber-400 text-slate-900 dark:bg-[#161920] dark:border-amber-500/50 dark:text-white'
+                                : 'bg-white border-slate-200 text-slate-900 shadow-[0_2px_8px_rgba(15,23,42,0.05)] hover:border-blue-400 dark:bg-[#161920] dark:border-slate-800 dark:text-white dark:shadow-none dark:hover:border-slate-600'
                       }`}
                     >
                       {badgeAbsCount > 0 && (hasAbsenceHighlight || !isCheckedVisual) ? (
                         <span
-                          className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-rose-500 text-white font-mono-num text-[11px] font-extrabold flex items-center justify-center shadow-md"
+                          className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-rose-600 dark:bg-rose-500 text-white tabular-nums text-[11px] font-extrabold flex items-center justify-center shadow-md"
                           title={`غيابات الحصة: ${badgeAbsCount}`}
                         >
                           {badgeAbsCount}
                         </span>
                       ) : isCheckedVisual ? (
                         <span
-                          className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center shadow-md"
+                          className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950 flex items-center justify-center shadow-md"
                           aria-label="تم الفحص"
                         >
                           <Check className="w-3.5 h-3.5 stroke-[3]" />
                         </span>
                       ) : null}
 
-                      <span className="text-base font-extrabold font-mono-num text-white">
+                      <span className="text-base font-extrabold tabular-nums text-slate-950 dark:text-white leading-none">
                         {c}
                       </span>
-                      <span className="text-[11px] font-semibold text-slate-400 font-mono-num">
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                         {(studentsByClass.get(c) || []).length} تلميذ
                       </span>
                     </button>
@@ -1967,26 +1964,26 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
         </section>
 
         <section
-          className={`lg:col-span-7 bg-[#0f172a] border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-4 ${
+          className={`lg:col-span-7 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-sm dark:shadow-none space-y-4 ${
             showMobileDetail ? 'block' : 'hidden lg:block'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setShowMobileDetail(false)}
-                className="lg:hidden min-h-[44px] px-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 whitespace-nowrap shadow-md shrink-0 transition-colors"
+                className="lg:hidden min-h-[44px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 whitespace-nowrap shadow-sm shrink-0 transition-colors"
               >
                 <DoorOpen className="w-4 h-4 shrink-0" />
                 <span>{browseMode === 'rooms' ? 'القاعات' : 'الأقسام'}</span>
               </button>
 
               <div className="min-w-0">
-                <h3 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   {browseMode === 'rooms' ? (
                     <>
-                      <DoorOpen className="w-5 h-5 text-sky-400 shrink-0 hidden lg:inline" />
+                      <DoorOpen className="w-5 h-5 text-blue-600 dark:text-sky-400 shrink-0 hidden lg:inline" />
                       <span>
                         {selectedRoom}
                         {effectiveClassId ? ` — ${effectiveClassId}` : ''}
@@ -1997,15 +1994,15 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   )}
                 </h3>
                 {activeSession ? (
-                  <p className="text-xs font-semibold text-slate-400">
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {activeSession.subject} · {activeSession.teacherName} ·{' '}
-                    <span className="font-mono-num text-slate-200">
+                    <span className="tabular-nums text-slate-700 dark:text-slate-200">
                       {classStudents.length} تلميذ
                     </span>
                   </p>
                 ) : effectiveClassId ? (
-                  <p className="text-xs font-semibold text-slate-400">
-                    <span className="font-mono-num text-slate-200">
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <span className="tabular-nums text-slate-700 dark:text-slate-200">
                       {classStudents.length} تلميذ
                     </span>
                   </p>
@@ -2217,10 +2214,10 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
             <>
               {/* Staff View Section 1: ALL Recorded Absentees (Current Period, Earlier Today & Yesterday) ALWAYS at the very top */}
               {yesterdayPinnedList.length > 0 && (
-                <div className="rounded-2xl bg-gradient-to-br from-indigo-950/95 via-[#131c4e]/95 to-slate-950 border border-rose-400/75 p-3.5 sm:p-4 space-y-2.5 shadow-[0_0_24px_-6px_rgba(244,63,94,0.35)]">
+                <div className="rounded-2xl bg-white dark:bg-gradient-to-br dark:from-indigo-950/95 dark:via-[#131c4e]/95 dark:to-slate-950 border-[1.5px] border-rose-300 dark:border-rose-400/75 p-3.5 sm:p-4 space-y-2.5 shadow-sm dark:shadow-[0_0_24px_-6px_rgba(244,63,94,0.35)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_10px_#f43f5e] shrink-0" />
+                    <h4 className="text-sm sm:text-base font-extrabold text-rose-700 dark:text-white flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-600 dark:bg-rose-500 shadow-[0_0_8px_#e11d48] shrink-0" />
                       <span>
                         غائبو الأمس والآن ({totalActivePinnedCount})
                       </span>
@@ -2242,7 +2239,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                             'success'
                           );
                         }}
-                        className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap shadow-sm"
+                        className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 dark:text-slate-950 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap shadow-sm"
                       >
                         <span>تبرير الكل ({totalActivePinnedCount})</span>
                       </button>
@@ -2270,18 +2267,18 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                         return (
                           <div
                             key={student.id}
-                            className="rounded-2xl bg-[#0b1338]/90 border border-white/10 px-3 py-2.5 transition-colors"
+                            className="rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-[#0b1338]/90 border border-slate-200 dark:border-white/10 px-3 py-2.5 transition-colors"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                                <span className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold font-mono-num shrink-0 bg-rose-500 text-white shadow-sm">
+                                <span className="w-8 h-8 rounded-xl flex items-center justify-center text-xs font-extrabold font-mono-num shrink-0 bg-rose-600 dark:bg-rose-500 text-white shadow-xs">
                                   {num}
                                 </span>
                                 <div className="min-w-0 flex-1">
-                                  <div className="text-sm sm:text-[15px] font-extrabold text-white leading-snug break-words">
+                                  <div className="text-sm sm:text-[15px] font-extrabold text-slate-900 dark:text-white leading-snug break-words">
                                     {student.name}
                                   </div>
-                                  <div className="text-[11px] font-bold font-mono-num text-rose-200/85">
+                                  <div className="text-[11px] font-bold tabular-nums text-rose-600 dark:text-rose-200/85">
                                     {originType === 'yesterday'
                                       ? `ممدّد ${elapsedDays}ي${earlierPeriodLabels ? ` · ${earlierPeriodLabels}` : ''}`
                                       : earlierPeriodLabels || `ح${periodIndex + 1}`}
@@ -2309,7 +2306,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                                       );
                                     }
                                   }}
-                                  className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 text-xs font-extrabold flex items-center justify-center whitespace-nowrap shadow-sm"
+                                  className="tactile-press min-h-[38px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-400 dark:hover:bg-emerald-300 disabled:opacity-45 disabled:cursor-not-allowed dark:text-slate-950 text-xs font-extrabold flex items-center justify-center whitespace-nowrap shadow-sm"
                                 >
                                   <span>مبرّر</span>
                                 </button>
@@ -2320,8 +2317,8 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                                   title="تفاصيل"
                                   className={`tactile-press min-h-[38px] px-3 rounded-xl border text-xs font-bold flex items-center gap-1 shrink-0 ${
                                     isExpanded
-                                      ? 'bg-sky-500/20 border-sky-400 text-sky-200'
-                                      : 'bg-slate-800/85 border-slate-600/80 text-slate-200 hover:bg-slate-700'
+                                      ? 'bg-blue-50 border-blue-500 text-blue-700 dark:bg-sky-500/20 dark:border-sky-400 dark:text-sky-200'
+                                      : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100 dark:bg-slate-800/85 dark:border-slate-600/80 dark:text-slate-200 dark:hover:bg-slate-700'
                                   }`}
                                 >
                                   <span>تفاصيل</span>
@@ -2760,32 +2757,32 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                 </div>
               )}
 
-              <div className="sticky bottom-[60px] md:bottom-3 z-30 bg-[#0b1324]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl p-2.5 shadow-2xl space-y-2">
-                <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-300 px-1">
+              <div className="sticky bottom-[60px] md:bottom-3 z-30 bg-white/95 dark:bg-[#0b1324]/95 backdrop-blur-md border border-slate-200 dark:border-slate-700/90 rounded-2xl p-2.5 shadow-xl space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 px-1">
                   {browseMode === 'rooms' ? (
                     nextOccupiedRoom ? (
                       <span>
                         القاعة الموالية:{' '}
-                        <span className="text-sky-300 font-extrabold">{nextOccupiedRoom}</span>
+                        <span className="text-blue-700 dark:text-sky-300 font-extrabold">{nextOccupiedRoom}</span>
                         {(roomMap[nextOccupiedRoom] || [])[0]?.classId && (
-                          <span className="text-slate-400">
+                          <span className="text-slate-500 dark:text-slate-400">
                             {' '}
                             (قسم {(roomMap[nextOccupiedRoom] || [])[0].classId})
                           </span>
                         )}
                       </span>
                     ) : (
-                      <span className="text-emerald-300">آخر قاعة مشغولة في هذه الحصة</span>
+                      <span className="text-emerald-700 dark:text-emerald-300">آخر قاعة مشغولة في هذه الحصة</span>
                     )
                   ) : nextUncheckedClass ? (
                     <span>
                       القسم الموالي:{' '}
-                      <span className="text-sky-300 font-extrabold">{nextUncheckedClass}</span>
+                      <span className="text-blue-700 dark:text-sky-300 font-extrabold">{nextUncheckedClass}</span>
                     </span>
                   ) : (
-                    <span className="text-emerald-300">آخر قسم في القائمة</span>
+                    <span className="text-emerald-700 dark:text-emerald-300">آخر قسم في القائمة</span>
                   )}
-                  <span className="font-mono-num text-slate-400">
+                  <span className="tabular-nums text-slate-500 dark:text-slate-400">
                     {currentClassAbsentCount > 0
                       ? `${currentClassAbsentCount} غائب`
                       : 'الكل حاضر'}
@@ -2797,7 +2794,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                     <button
                       type="button"
                       onClick={() => openRoom(prevOccupiedRoom)}
-                      className="min-h-[46px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 shrink-0 transition-colors"
+                      className="min-h-[46px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:border-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1 shrink-0 transition-colors"
                       title={`الرجوع إلى ${prevOccupiedRoom}`}
                     >
                       <ChevronRight className="w-4 h-4" />
@@ -2809,7 +2806,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                     type="button"
                     disabled={recordingLocked}
                     onClick={handleConfirmAndNext}
-                    className="flex-1 min-h-[46px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.99] text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-all"
+                    className="flex-1 min-h-[46px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.99] dark:text-slate-950 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition-all"
                   >
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     <span>
@@ -2838,7 +2835,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowMobileDetail(false)}
-                    className="lg:hidden min-h-[46px] px-3.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-extrabold flex items-center gap-1 shrink-0 shadow-md transition-colors"
+                    className="lg:hidden min-h-[46px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-xs font-extrabold flex items-center gap-1 shrink-0 shadow-md transition-colors"
                   >
                     <DoorOpen className="w-4 h-4 shrink-0" />
                     <span>{isTeacherRestricted ? 'قاعاتي' : browseMode === 'rooms' ? 'القاعات' : 'الأقسام'}</span>

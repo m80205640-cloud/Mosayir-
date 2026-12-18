@@ -42,12 +42,14 @@ function enforceHttpsAndNoMixedContent(): void {
 
 export type ThemeMode = 'dark' | 'light';
 
+const THEME_STORAGE_KEY = 'cem_theme_mode_v2';
+
 export function getThemeMode(): ThemeMode {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
   try {
-    return localStorage.getItem('cem_theme_mode_v1') === 'light' ? 'light' : 'dark';
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 
@@ -55,7 +57,7 @@ export function applyThemeMode(mode: ThemeMode): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   const isLight = mode === 'light';
   try {
-    localStorage.setItem('cem_theme_mode_v1', mode);
+    localStorage.setItem(THEME_STORAGE_KEY, mode);
   } catch {
     // ignore storage failures
   }

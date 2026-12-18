@@ -5983,14 +5983,14 @@ export default function App() {
     <div
       className={`min-h-dvh flex flex-col transition-colors ${
         themeMode === 'light'
-          ? 'theme-light bg-slate-100 text-slate-900'
+          ? 'theme-light bg-[#eef2f7] text-slate-900'
           : 'theme-dark bg-[#080c14] text-slate-100'
       }`}
     >
       <header
         className={`no-print sticky top-0 z-40 backdrop-blur-md border-b ${
           themeMode === 'light'
-            ? 'bg-white/95 border-slate-200 text-slate-900'
+            ? 'bg-white/95 border-slate-200 text-slate-900 shadow-xs'
             : 'bg-[#0b1120]/95 border-slate-800 text-slate-100'
         }`}
       >
@@ -6007,11 +6007,11 @@ export default function App() {
               <div
                 className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap ${
                   themeMode === 'light'
-                    ? 'bg-slate-50 border-slate-300 text-slate-800'
+                    ? 'bg-slate-50 border-slate-200 text-slate-800'
                     : 'bg-slate-900 border-slate-700 text-slate-200'
                 }`}
               >
-                <Calendar className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
+                <Calendar className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-emerald-500" />
                 <span>{formatArabicDateLine(activeDate)}</span>
               </div>
             ) : (
@@ -6020,16 +6020,16 @@ export default function App() {
                 onClick={() => setDateBarOpen((v) => !v)}
                 className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   !isToday
-                    ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
+                    ? 'bg-amber-50 dark:bg-amber-500/20 border-amber-400 text-amber-800 dark:text-amber-300'
                     : themeMode === 'light'
-                      ? 'bg-slate-50 border-slate-300 text-slate-800 hover:border-slate-400'
+                      ? 'bg-slate-50 border-slate-200 text-slate-800 hover:border-blue-400'
                       : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-slate-500'
                 }`}
                 title="اضغط لتغيير التاريخ"
               >
-                <Calendar className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
+                <Calendar className="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-emerald-500" />
                 <span>{formatArabicDateLine(activeDate)}</span>
-                {!isToday && <span className="text-[10px] text-amber-400">(تاريخ سابق)</span>}
+                {!isToday && <span className="text-[10px] text-amber-700 dark:text-amber-400">(تاريخ سابق)</span>}
               </button>
             )}
           </div>
@@ -6047,7 +6047,7 @@ export default function App() {
                 className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors flex items-center gap-1.5 ${
                   activeTab === tab.id
                     ? themeMode === 'light'
-                      ? 'border-emerald-600 text-slate-950'
+                      ? 'border-blue-600 text-blue-700 font-extrabold'
                       : 'border-emerald-400 text-white'
                     : themeMode === 'light'
                       ? 'border-transparent hover:text-slate-900'
@@ -6056,7 +6056,7 @@ export default function App() {
               >
                 <span>{tab.emoji && <span className="ml-1">{tab.emoji}</span>}{tab.label}</span>
                 {!!tab.badgeCount && tab.badgeCount > 0 && (
-                  <span className="font-mono-num text-[11px] font-extrabold text-amber-500">
+                  <span className="font-mono-num text-[11px] font-extrabold text-amber-600 dark:text-amber-500">
                     ({tab.badgeCount})
                   </span>
                 )}
@@ -6067,13 +6067,13 @@ export default function App() {
               onClick={() => setAccountOpen(true)}
               className={`py-1.5 whitespace-nowrap shrink-0 border-b-2 transition-colors flex items-center gap-1.5 ${
                 cloudUser
-                  ? 'border-transparent text-emerald-500 hover:text-emerald-400'
-                  : 'border-transparent hover:text-slate-200'
+                  ? 'border-transparent text-blue-600 dark:text-emerald-500 hover:text-blue-700 dark:hover:text-emerald-400'
+                  : 'border-transparent hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               <span>{cloudUser ? 'حسابي' : 'الدخول'}</span>
               {pendingTeamCount > 0 && (
-                <span className="font-mono-num text-[11px] font-extrabold text-amber-500">
+                <span className="font-mono-num text-[11px] font-extrabold text-amber-600 dark:text-amber-500">
                   ({pendingTeamCount})
                 </span>
               )}
@@ -6326,14 +6326,14 @@ export default function App() {
 
         {activeTab === 'followup' && canManageNoticesAndYesterday && (
           <div className="space-y-3">
-            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#0f172a] border border-slate-800 rounded-xl">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs dark:shadow-none">
               <button
                 type="button"
                 onClick={() => setFollowupSubTab('yesterday')}
                 className={`min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
                   followupSubTab === 'yesterday'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-blue-600 text-white dark:bg-emerald-500 dark:text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 غائبو الأمس والتبرير
@@ -6343,8 +6343,8 @@ export default function App() {
                 onClick={() => setFollowupSubTab('hourly')}
                 className={`min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
                   followupSubTab === 'hourly'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-blue-600 text-white dark:bg-emerald-500 dark:text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 جدول الحصص والنسبة
@@ -6354,8 +6354,8 @@ export default function App() {
                 onClick={() => setFollowupSubTab('notices')}
                 className={`min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 transition-colors ${
                   followupSubTab === 'notices'
-                    ? 'bg-emerald-500 text-slate-950'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-blue-600 text-white dark:bg-emerald-500 dark:text-slate-950 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                 }`}
               >
                 <span>الإشعارات الرسمية</span>
@@ -6363,7 +6363,7 @@ export default function App() {
                   <span
                     className={`px-1.5 py-0.5 rounded-md font-mono-num text-[10px] leading-none ${
                       followupSubTab === 'notices'
-                        ? 'bg-slate-950 text-emerald-300'
+                        ? 'bg-white/20 text-white dark:bg-slate-950 dark:text-emerald-300'
                         : 'bg-amber-500 text-slate-950'
                     }`}
                   >
@@ -6408,14 +6408,14 @@ export default function App() {
         {activeTab === 'report' && canAccessReportTab && (
           <div className="space-y-3">
             {canViewReportAndPrint && canManageStaffAbsences && (
-              <div className="no-print inline-flex items-center gap-1 p-1 bg-[#0f172a] border border-slate-800 rounded-xl">
+              <div className="no-print inline-flex items-center gap-1 p-1 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs dark:shadow-none">
                 <button
                   type="button"
                   onClick={() => setReportSubTab('sheet')}
                   className={`min-h-[38px] px-4 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
                     reportSubTab === 'sheet'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-blue-600 text-white dark:bg-emerald-500 dark:text-slate-950 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                   }`}
                 >
                   معاينة وطباعة PDF
@@ -6425,8 +6425,8 @@ export default function App() {
                   onClick={() => setReportSubTab('staff')}
                   className={`min-h-[38px] px-4 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
                     reportSubTab === 'staff'
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-blue-600 text-white dark:bg-emerald-500 dark:text-slate-950 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                   }`}
                 >
                   غياب الأساتذة والطاقم
@@ -6514,7 +6514,7 @@ export default function App() {
       <nav
         className={`no-print md:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-md border-t ${
           themeMode === 'light'
-            ? 'bg-white/95 border-slate-200'
+            ? 'bg-white/95 border-slate-200 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]'
             : 'bg-[#0b1120]/95 border-slate-800'
         }`}
       >
@@ -6528,7 +6528,9 @@ export default function App() {
                 type="button"
                 onClick={() => handleNavTabClick(tab.id)}
                 className={`relative flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                  active ? 'text-emerald-400 font-extrabold' : 'text-slate-400 font-semibold'
+                  active
+                    ? 'text-blue-600 dark:text-emerald-400 font-extrabold'
+                    : 'text-slate-500 dark:text-slate-400 font-semibold'
                 }`}
               >
                 <div className="relative">
@@ -6556,8 +6558,8 @@ export default function App() {
             onClick={() => setAccountOpen(true)}
             className={`relative flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 transition-colors ${
               accountOpen || cloudUser
-                ? 'text-emerald-400 font-extrabold'
-                : 'text-slate-400 font-semibold'
+                ? 'text-blue-600 dark:text-emerald-400 font-extrabold'
+                : 'text-slate-500 dark:text-slate-400 font-semibold'
             }`}
           >
             <div className="relative">
