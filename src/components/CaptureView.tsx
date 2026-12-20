@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeftRight,
   Calendar,
   Check,
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   DoorOpen,
+  FlaskConical,
   Lock,
   MapPin,
   Pencil,
@@ -16,6 +18,7 @@ import {
   SlidersHorizontal,
   UserCheck,
   UserX,
+  Wrench,
   X,
 } from 'lucide-react';
 import { ARABIC_LETTERS, PERIODS, getSubjectVisualMeta } from '../data/schoolData';
@@ -23,6 +26,7 @@ import type {
   AppState,
   DailyRecord,
   QuickSlotEditInput,
+  RoomClassSession,
   ShiftType,
   Student,
   StudentAbsenceEntry,
@@ -39,11 +43,15 @@ import {
   getFirstArabicLetter,
   getRoomClassesAtPeriod,
   getSchoolDayIndex,
+  getSlotSecondaryTeacherId,
+  getSlotTeacherId,
   getTeacherNextSlotInfo,
   getTodayISO,
   getUnassignedRoomClassesAtPeriod,
   normalizeArabicText,
   resolveAbsencePeriods,
+  resolveAssignments,
+  resolveClassSchedules,
   resolveRooms,
   resolveTeachers,
   type TeacherDutyStatus,
@@ -92,6 +100,7 @@ interface CaptureViewProps {
   selectedClassId: string;
   currentUserUid?: string;
   assignedCloudClasses?: string[];
+  isOwnerUser?: boolean;
   canRecordStudentAbsences?: boolean;
   canManageStaffAbsences?: boolean;
   canManageRoomsAndSchedules?: boolean;
@@ -141,6 +150,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   record,
   selectedClassId,
   currentUserUid,
+  isOwnerUser = false,
   canRecordStudentAbsences = true,
   canManageStaffAbsences = true,
   canManageRoomsAndSchedules = true,
@@ -181,6 +191,13 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   const [levelFilter, setLevelFilter] = useState<string>('all');
   const [showMobileDetail, setShowMobileDetail] = useState<boolean>(false);
   const [quickEditOpen, setQuickEditOpen] = useState<boolean>(false);
+  const [quickEditClassId, setQuickEditClassId] = useState<string | null>(null);
+  const [ownerSheetRoom, setOwnerSheetRoom] = useState<{
+    room: string;
+    sessions: RoomClassSession[];
+  } | null>(null);
+  const [ownerMoveToRoom, setOwnerMoveToRoom] = useState<string>('');
+  const [ownerAssignClassId, setOwnerAssignClassId] = useState<string>('');
   const [expandedStudentIds, setExpandedStudentIds] = useState<Record<string, boolean>>({});
   const [quickSearchOpen, setQuickSearchOpen] = useState<boolean>(false);
   const [quickSearchQuery, setQuickSearchQuery] = useState<string>('');
@@ -188,6 +205,89 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   const lastTeacherInitKeyRef = useRef<string>('');
   const lastToggleSignalRef = useRef<number>(teacherRoomsToggleSignal);
   const autoAdvancedPeriodsRef = useRef<Set<string>>(new Set());
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressStartRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressFiredRef = useRef<boolean>(false);
+
+  const clearRoomLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    longPressStartRef.current = null;
+  };
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current !== null) {
+        window.clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
+
+  const openOwnerRoomSheet = (room: string, sessions: RoomClassSession[]) => {
+    if (!isOwnerUser) return;
+    triggerHaptic(30);
+    setOwnerMoveToRoom(room);
+    setOwnerAssignClassId(sessions[0]?.classId || state.classes[0] || '');
+    setOwnerSheetRoom({ room, sessions });
+    onEnsureBackGuard?.('capture:owner-sheet');
+  };
+
+  const handleRoomPointerDown = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    room: string,
+    sessions: RoomClassSession[]
+  ) => {
+    if (!isOwnerUser || isTeacherRestricted) return;
+    longPressFiredRef.current = false;
+    longPressStartRef.current = { x: e.clientX, y: e.clientY };
+    clearRoomLongPress();
+    longPressStartRef.current = { x: e.clientX, y: e.clientY };
+    longPressTimerRef.current = window.setTimeout(() => {
+      longPressTimerRef.current = null;
+      longPressFiredRef.current = true;
+      openOwnerRoomSheet(room, sessions);
+    }, 450);
+  };
+
+  const handleRoomPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const start = longPressStartRef.current;
+    if (!start) return;
+    if (Math.abs(e.clientX - start.x) + Math.abs(e.clientY - start.y) > 10) {
+      clearRoomLongPress();
+    }
+  };
+
+  const handleOwnerApplyRoomChange = (targetClassId: string, nextRoom: string) => {
+    if (!isOwnerUser || !targetClassId || !nextRoom) return;
+    const schedules = resolveClassSchedules(state);
+    const assignments = resolveAssignments(state);
+    const slot = schedules[targetClassId]?.[activeDayIndex]?.[periodIndex];
+    if (!slot) {
+      setOwnerSheetRoom(null);
+      setQuickEditClassId(targetClassId);
+      setQuickEditOpen(true);
+      onEnsureBackGuard?.('capture:edit');
+      onNotify(`اختر مادة وأستاذ قسم ${targetClassId} لحفظه في ${nextRoom} (ح${periodIndex + 1})`, 'info');
+      return;
+    }
+    onSaveQuickSlot({
+      classId: targetClassId,
+      dayIndex: activeDayIndex,
+      periodIndex,
+      subject: slot.subject,
+      room: nextRoom,
+      kind: slot.kind === 'مزدوج' ? 'مزدوج' : 'عادي',
+      teacherId: getSlotTeacherId(targetClassId, slot, assignments) || undefined,
+      secondarySubject: slot.secondarySubject,
+      secondaryRoom: slot.secondaryRoom,
+      secondaryTeacherId: getSlotSecondaryTeacherId(targetClassId, slot, assignments) || undefined,
+      applyTeacherWholeWeek: false,
+    });
+    setOwnerSheetRoom(null);
+    onNotify(`تم نقل قسم ${targetClassId} إلى ${nextRoom} للحصة ح${periodIndex + 1} فقط ✓`, 'success');
+  };
 
   const toggleStudentDetails = (studentId: string) => {
     setExpandedStudentIds((prev) => ({ ...prev, [studentId]: !prev[studentId] }));
@@ -226,12 +326,17 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   useEffect(() => {
     if (!registerBackHandler) return;
     registerBackHandler(() => {
+      if (ownerSheetRoom) {
+        setOwnerSheetRoom(null);
+        return true;
+      }
       if (quickSearchOpen) {
         setQuickSearchOpen(false);
         return true;
       }
       if (quickEditOpen) {
         setQuickEditOpen(false);
+        setQuickEditClassId(null);
         return true;
       }
       if (showMobileDetail) {
@@ -241,17 +346,19 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
       return false;
     });
     return () => registerBackHandler(null);
-  }, [registerBackHandler, quickSearchOpen, quickEditOpen, showMobileDetail]);
+  }, [registerBackHandler, ownerSheetRoom, quickSearchOpen, quickEditOpen, showMobileDetail]);
 
   useEffect(() => {
-    if (quickSearchOpen) {
+    if (ownerSheetRoom) {
+      onEnsureBackGuard?.('capture:owner-sheet');
+    } else if (quickSearchOpen) {
       onEnsureBackGuard?.('capture:search');
     } else if (quickEditOpen) {
       onEnsureBackGuard?.('capture:edit');
     } else if (showMobileDetail) {
       onEnsureBackGuard?.('capture:detail');
     }
-  }, [quickSearchOpen, quickEditOpen, showMobileDetail, onEnsureBackGuard]);
+  }, [ownerSheetRoom, quickSearchOpen, quickEditOpen, showMobileDetail, onEnsureBackGuard]);
 
   // Auto-open the live expected room immediately when teacher opens app (or owner enters preview)
   useEffect(() => {
@@ -1455,34 +1562,73 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
     );
   }
 
+  const totalClassesCount = Math.max(1, state.classes.length);
+  const checkedProgressPct = Math.max(
+    checkedClassesCount > 0 ? 4 : 2,
+    Math.min(100, Math.round((checkedClassesCount / totalClassesCount) * 100))
+  );
+
+  const groupedRooms = (() => {
+    const regular: string[] = [];
+    const labs: string[] = [];
+    const workshops: string[] = [];
+    for (const r of visibleRooms) {
+      if (r.includes('مخبر')) {
+        labs.push(r);
+      } else if (r.includes('ورشة') || r.includes('ورش') || r.includes('إعلام') || r.includes('اعلام')) {
+        workshops.push(r);
+      } else {
+        regular.push(r);
+      }
+    }
+    return [
+      { key: 'r' as const, title: 'القاعات', color: '#22d3ee', items: regular },
+      { key: 'l' as const, title: 'المخابر', color: '#a3e635', items: labs },
+      { key: 'w' as const, title: 'الورشات', color: '#fb923c', items: workshops },
+    ].filter((sec) => sec.items.length > 0);
+  })();
+
+  const isRoomCheckedVisualFn = (room: string) => {
+    const sessions = roomMap[room] || [];
+    if (sessions.length === 0) return false;
+    return sessions.every(
+      (s) =>
+        !!record.classChecked[s.classId] ||
+        !!record.periodChecks?.[`${s.classId}::${periodIndex}`]
+    );
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3 shadow-xs dark:shadow-none">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm">
-            <span className="font-extrabold text-slate-900 dark:text-white">
-              الأقسام المفحوصة:{' '}
-              <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
-                {checkedClassesCount} / {state.classes.length}
+    <div className="space-y-3.5">
+      <div className="aurora-glass rounded-[20px] p-3 sm:p-4 space-y-3">
+        {/* Progress & mode switcher row */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <span className="text-xs sm:text-[13px] font-extrabold text-white whitespace-nowrap shrink-0">
+              الأقسام المفحوصة
+            </span>
+            <div className="flex-1 h-2 rounded-full bg-white/10 overflow-hidden min-w-[68px]">
+              <div
+                className="h-full rounded-full aurora-prog-fill"
+                style={{ width: `${checkedProgressPct}%` }}
+              />
+            </div>
+            <span className="text-xs font-extrabold tabular-nums text-slate-200 whitespace-nowrap shrink-0" dir="ltr">
+              {checkedClassesCount} / {state.classes.length}
+            </span>
+            {totalAbsentToday > 0 && (
+              <span className="text-xs font-extrabold tabular-nums text-[#ff8fa3] whitespace-nowrap shrink-0">
+                غائبون {totalAbsentToday}
               </span>
-            </span>
-            <span className="text-slate-300 dark:text-slate-600 hidden sm:inline">·</span>
-            <span className="font-semibold text-slate-600 dark:text-slate-300">
-              غائبون اليوم:{' '}
-              <span className="tabular-nums font-extrabold text-rose-600 dark:text-rose-400">{totalAbsentToday}</span>
-            </span>
+            )}
             {totalCarriedActiveToday > 0 && (
-              <>
-                <span className="text-slate-300 dark:text-slate-600 hidden sm:inline">·</span>
-                <span className="font-semibold text-amber-700 dark:text-amber-300">
-                  ممدّدون من الأمس:{' '}
-                  <span className="tabular-nums font-extrabold">{totalCarriedActiveToday}</span>
-                </span>
-              </>
+              <span className="hidden xl:inline text-xs font-bold text-amber-300 tabular-nums whitespace-nowrap shrink-0">
+                ممدّد {totalCarriedActiveToday}
+              </span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             {!isTeacherRestricted && (
               <button
                 type="button"
@@ -1491,7 +1637,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   setQuickSearchOpen(true);
                   onEnsureBackGuard?.('capture:search');
                 }}
-                className="min-h-[38px] px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-800 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:border-amber-400/50 dark:text-amber-200 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="tactile-press min-h-[38px] px-3 rounded-[13px] bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 title="بحث شامل عن قاعة أو تلميذ أو أستاذ"
               >
                 <Search className="w-4 h-4 shrink-0" />
@@ -1499,17 +1645,17 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               </button>
             )}
 
-            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl">
+            <div className="flex items-center gap-1 p-1 rounded-[14px] bg-black/30 border border-white/10">
               <button
                 type="button"
                 onClick={() => {
                   setBrowseMode('rooms');
                   setLetterFilter('');
                 }}
-                className={`min-h-[38px] px-3 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
+                className={`min-h-[34px] px-3 rounded-[10px] text-xs font-extrabold whitespace-nowrap transition-all ${
                   browseMode === 'rooms'
-                    ? 'bg-blue-600 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                    ? 'bg-gradient-to-br from-[#2dd4a0] to-[#10b981] text-[#022c22] shadow-[0_4px_14px_rgba(16,185,129,0.35)]'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 القاعات ({visibleRooms.length})
@@ -1520,10 +1666,10 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   setBrowseMode('classes');
                   setLetterFilter('');
                 }}
-                className={`min-h-[38px] px-3 rounded-lg text-xs font-extrabold whitespace-nowrap transition-colors ${
+                className={`min-h-[34px] px-3 rounded-[10px] text-xs font-extrabold whitespace-nowrap transition-all ${
                   browseMode === 'classes'
-                    ? 'bg-blue-600 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                    ? 'bg-gradient-to-br from-[#2dd4a0] to-[#10b981] text-[#022c22] shadow-[0_4px_14px_rgba(16,185,129,0.35)]'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 الأقسام ({isTeacherRestricted ? filteredClasses.length : state.classes.length})
@@ -1532,235 +1678,279 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 pt-2.5 border-t border-slate-200 dark:border-slate-800/80">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">
-                {browseMode === 'rooms'
-                  ? 'الحصة الحالية لمعرفة القسم وتسجيل الغياب'
-                  : 'الحصة المسجّل عليها الغياب الآن'}{' '}
-                ({currentPeriodInfo?.shift} ·{' '}
-                <span className="tabular-nums font-extrabold text-slate-900 dark:text-slate-100">{currentPeriodInfo?.start}</span>):
-              </div>
-              {isViewingToday && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (autoPeriodSync) {
-                      setAutoPeriodSync(false);
-                    } else {
-                      const live = getDefaultPeriodIndex();
-                      setLivePeriodIndex(live);
-                      setAutoPeriodSync(true);
-                      setPeriodIndex(live);
-                      setLetterFilter('');
-                      if (browseMode === 'rooms') {
-                        const liveMap = getRoomClassesAtPeriod(activeDate, live, state);
-                        if ((liveMap[selectedRoom] || []).length === 0) {
-                          const firstOccupied = rooms.find(
-                            (r) => (liveMap[r] || []).length > 0
-                          );
-                          if (firstOccupied) {
-                            setSelectedRoom(firstOccupied);
-                            onSelectClass(liveMap[firstOccupied][0].classId);
-                          }
-                        } else {
-                          onSelectClass(liveMap[selectedRoom][0].classId);
+        {/* Sliding 8-period selector */}
+        <div className="flex flex-col gap-2 pt-2.5 border-t border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-bold text-slate-300">
+              {browseMode === 'rooms'
+                ? 'الحصة الحالية'
+                : 'الحصة المسجّل عليها الغياب'}{' '}
+              ({currentPeriodInfo?.shift} ·{' '}
+              <span className="tabular-nums font-extrabold text-white">{currentPeriodInfo?.start}</span>)
+            </div>
+            {isViewingToday && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (autoPeriodSync) {
+                    setAutoPeriodSync(false);
+                  } else {
+                    const live = getDefaultPeriodIndex();
+                    setLivePeriodIndex(live);
+                    setAutoPeriodSync(true);
+                    setPeriodIndex(live);
+                    setLetterFilter('');
+                    if (browseMode === 'rooms') {
+                      const liveMap = getRoomClassesAtPeriod(activeDate, live, state);
+                      if ((liveMap[selectedRoom] || []).length === 0) {
+                        const firstOccupied = rooms.find(
+                          (r) => (liveMap[r] || []).length > 0
+                        );
+                        if (firstOccupied) {
+                          setSelectedRoom(firstOccupied);
+                          onSelectClass(liveMap[firstOccupied][0].classId);
                         }
+                      } else {
+                        onSelectClass(liveMap[selectedRoom][0].classId);
                       }
                     }
+                  }
+                }}
+                className={`min-h-[30px] px-2.5 rounded-lg border text-[11px] font-extrabold flex items-center gap-1.5 transition-colors ${
+                  autoPeriodSync
+                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                    : 'bg-amber-500/15 border-amber-400/45 text-amber-200 hover:bg-amber-500/25'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {autoPeriodSync
+                    ? `تلقائي (ح${livePeriodIndex + 1})`
+                    : `يدوي · للعودة (ح${livePeriodIndex + 1})`}
+                </span>
+              </button>
+            )}
+          </div>
+
+          <div
+            className="relative grid grid-cols-8 p-[5px] rounded-[18px] bg-white/[0.045] border border-white/10"
+            style={{ '--p': periodIndex } as React.CSSProperties}
+          >
+            <div className="aurora-period-pill" aria-hidden="true" />
+            {PERIODS.map((p) => {
+              const isLive = isViewingToday && livePeriodIndex === p.index;
+              const isSelected = periodIndex === p.index;
+              return (
+                <button
+                  key={p.index}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(12);
+                    setPeriodIndex(p.index);
+                    setLetterFilter('');
+                    setAutoPeriodSync(isViewingToday && p.index === getDefaultPeriodIndex());
                   }}
-                  className={`min-h-[32px] px-2.5 rounded-lg border text-[11px] font-extrabold flex items-center gap-1.5 transition-colors ${
-                    autoPeriodSync
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-700 dark:bg-emerald-950/60 dark:border-emerald-500/40 dark:text-emerald-300'
-                      : 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/50 dark:border-amber-500/40 dark:text-amber-300 dark:hover:bg-amber-900/60'
+                  className={`relative z-10 h-[40px] rounded-[12px] text-[13px] font-extrabold tabular-nums flex items-center justify-center transition-colors ${
+                    isSelected ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <Clock className="w-3.5 h-3.5 shrink-0" />
-                  <span>
-                    {autoPeriodSync
-                      ? `تلقائي (ح${livePeriodIndex + 1})`
-                      : `يدوي · للعودة (ح${livePeriodIndex + 1})`}
-                  </span>
+                  <span>ح{p.index + 1}</span>
+                  {isLive && (
+                    <span
+                      className="absolute top-[5px] left-[7px] w-[6px] h-[6px] rounded-full bg-[#ff4d6d] shadow-[0_0_8px_#ff4d6d]"
+                      aria-label="الحصة الحالية حسب التوقيت"
+                    />
+                  )}
                 </button>
-              )}
-            </div>
-            <div className="w-full grid grid-cols-8 gap-1.5">
-              {PERIODS.map((p) => {
-                const isLive = isViewingToday && livePeriodIndex === p.index;
-                return (
-                  <button
-                    key={p.index}
-                    type="button"
-                    onClick={() => {
-                      setPeriodIndex(p.index);
-                      setLetterFilter('');
-                      setAutoPeriodSync(isViewingToday && p.index === getDefaultPeriodIndex());
-                    }}
-                    className={`relative min-h-[42px] px-1 rounded-xl sm:rounded-full text-xs sm:text-sm font-extrabold tabular-nums border flex items-center justify-center gap-1 transition-colors ${
-                      periodIndex === p.index
-                        ? 'bg-blue-600 border-blue-700 text-white shadow-xs dark:bg-sky-500 dark:border-sky-400 dark:text-slate-950'
-                        : isLive
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-700 hover:border-emerald-600 dark:bg-slate-900 dark:border-emerald-500/60 dark:text-emerald-300 dark:hover:border-emerald-400'
-                          : 'bg-white border-slate-300 text-slate-700 hover:border-blue-400 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-200 dark:hover:border-slate-600'
-                    }`}
-                  >
-                    <span>ح{p.index + 1}</span>
-                    {isLive && (
-                      <span
-                        className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_6px_#f43f5e]"
-                        aria-label="الحصة الحالية حسب التوقيت"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <section
-          className={`lg:col-span-5 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3 shadow-xs dark:shadow-none ${
+          className={`lg:col-span-5 space-y-4 ${
             showMobileDetail ? 'hidden lg:block' : 'block'
           }`}
         >
           {browseMode === 'rooms' ? (
             <>
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
-                  مسار القاعات والمخابر ({visibleRooms.length})
-                </h2>
-                <span className="text-xs font-extrabold text-blue-700 dark:text-slate-400 tabular-nums">
-                  ح{periodIndex + 1}
-                </span>
-              </div>
+              {isOwnerUser && visibleRooms.length > 0 && (
+                <p className="text-[11px] font-semibold text-slate-400 px-1.5 -mb-2">
+                  اضغط مطوّلًا على أي قاعة لتغيير القسم أو القاعة لهذه الحصة.
+                </p>
+              )}
 
               {visibleRooms.length === 0 ? (
-                <div className="py-10 text-center text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl px-3">
+                <div className="aurora-glass py-10 text-center text-xs font-bold text-slate-300 rounded-[20px] px-3">
                   لا توجد قاعة مبرمجة لك في الحصة ح{periodIndex + 1}.
                 </div>
               ) : (
-                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-1.5 sm:gap-2 pt-1">
-                  {visibleRooms.map((room) => {
-                    const sessions = roomMap[room] || [];
-                    const isActive = room === selectedRoom;
-                    const isEmpty = sessions.length === 0;
-                    const sessionClassIds = new Set(sessions.map((s) => s.classId));
-
-                    const roomAbsences = Object.values(record.studentAbsences).filter(
-                      (a) => !a.justified && sessionClassIds.has(a.classId)
-                    );
-                    const roomAbsentInPeriod = roomAbsences.filter(
-                      (a) => !!resolveAbsencePeriods(a, activeDate, state)[periodIndex]
-                    ).length;
-                    const roomAbsentOther = Math.max(0, roomAbsences.length - roomAbsentInPeriod);
-
-                    const roomPeriodChecks = sessions
-                      .map((s) => record.periodChecks?.[`${s.classId}::${periodIndex}`])
-                      .filter((x): x is NonNullable<typeof x> => !!x);
-                    const isCheckedInThisPeriod =
-                      sessions.length > 0 && roomPeriodChecks.length === sessions.length;
-                    const isDayChecked =
-                      sessions.length > 0 &&
-                      sessions.every(
-                        (s) =>
-                          !!record.classChecked[s.classId] ||
-                          !!record.periodChecks?.[`${s.classId}::${periodIndex}`]
-                      );
-                    const hasAbsenceHighlight = roomAbsentInPeriod > 0;
-                    const isCheckedVisual = !hasAbsenceHighlight && (isCheckedInThisPeriod || isDayChecked);
-                    const badgeAbsCount = roomAbsentInPeriod > 0 ? roomAbsentInPeriod : roomAbsentOther;
-                    const subjVisual = sessions[0]?.subject
-                      ? getSubjectVisualMeta(sessions[0].subject)
-                      : null;
-
+                <div className="space-y-4">
+                  {groupedRooms.map((sec) => {
+                    const checkedInSec = sec.items.filter((r) => isRoomCheckedVisualFn(r)).length;
+                    const SecIcon =
+                      sec.key === 'l' ? FlaskConical : sec.key === 'w' ? Wrench : DoorOpen;
                     return (
-                      <button
-                        key={room}
-                        type="button"
-                        onClick={() => openRoom(room)}
-                        className={`relative min-h-[96px] sm:min-h-[104px] px-1.5 py-2 sm:p-2.5 rounded-2xl border text-right transition-all flex flex-col justify-between ${
-                          hasAbsenceHighlight
-                            ? isActive
-                              ? 'bg-rose-100/90 border-2 border-rose-600 text-slate-900 shadow-sm dark:bg-rose-950/50 dark:border-rose-400 dark:text-white'
-                              : 'bg-[#fff1f2] border-2 border-[#e11d48] text-slate-900 hover:border-rose-700 dark:bg-rose-950/35 dark:border-rose-500 dark:text-white dark:hover:border-rose-400'
-                            : isCheckedVisual
-                              ? isActive
-                                ? 'bg-emerald-100/80 border-2 border-emerald-600 text-slate-900 shadow-sm dark:bg-emerald-950/45 dark:border-emerald-300 dark:text-white'
-                                : 'bg-[#f0fdf4] border-2 border-[#16a34a] text-slate-900 hover:border-emerald-700 dark:bg-emerald-950/30 dark:border-emerald-400 dark:text-white dark:hover:border-emerald-300'
-                              : isActive
-                                ? 'bg-blue-50 border-2 border-blue-600 text-slate-900 shadow-sm dark:bg-sky-950/50 dark:border-sky-400 dark:text-white'
-                                : isEmpty
-                                  ? 'bg-slate-50 border-slate-200 text-slate-400 hover:border-slate-300 dark:bg-[#0d1016] dark:border-slate-800/80 dark:text-slate-500 dark:hover:border-slate-700'
-                                  : roomAbsentOther > 0
-                                    ? 'bg-amber-50/75 border-amber-400 text-slate-900 hover:border-amber-500 dark:bg-[#161920] dark:border-amber-500/50 dark:text-white dark:hover:border-amber-400'
-                                    : 'bg-white border-slate-200 text-slate-900 shadow-[0_2px_8px_rgba(15,23,42,0.05)] hover:border-blue-400 dark:bg-[#161920] dark:border-slate-800 dark:text-white dark:shadow-none dark:hover:border-slate-600'
-                        }`}
-                      >
-                        {badgeAbsCount > 0 && (hasAbsenceHighlight || !isCheckedVisual) ? (
+                      <div key={sec.key} className="space-y-2.5">
+                        <div className="flex items-center gap-2 px-1">
                           <span
-                            className="absolute -top-1.5 -left-1.5 z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-rose-600 dark:bg-rose-500 text-white tabular-nums text-[11px] font-extrabold flex items-center justify-center shadow-md"
-                            title={`غيابات الحصة: ${badgeAbsCount}`}
+                            className="aurora-sec-ico w-[28px] h-[28px] rounded-[10px] flex items-center justify-center shrink-0"
+                            style={{ '--sec-c': sec.color } as React.CSSProperties}
                           >
-                            {badgeAbsCount}
+                            <SecIcon className="w-[15px] h-[15px]" />
                           </span>
-                        ) : isCheckedVisual ? (
+                          <h2 className="text-[15px] font-extrabold text-white">
+                            {sec.title} ({sec.items.length})
+                          </h2>
                           <span
-                            className="absolute -top-1.5 -left-1.5 z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950 flex items-center justify-center shadow-md"
-                            aria-label="تم فحص القاعة"
+                            className="mr-auto text-xs font-bold text-slate-400 tabular-nums"
+                            dir="ltr"
                           >
-                            <Check className="w-3.5 h-3.5 stroke-[3]" />
-                          </span>
-                        ) : null}
-
-                        <div className="flex items-center justify-between gap-1 w-full">
-                          <span className="text-[11px] sm:text-xs font-extrabold text-slate-800 dark:text-slate-200 whitespace-nowrap truncate leading-tight">
-                            {room}
-                          </span>
-                          <span
-                            className="w-5 h-5 sm:w-6 sm:h-6 rounded-md sm:rounded-lg flex items-center justify-center text-[11px] sm:text-xs shrink-0 border"
-                            style={
-                              subjVisual
-                                ? {
-                                    backgroundColor: `${subjVisual.hex}1a`,
-                                    borderColor: `${subjVisual.hex}55`,
-                                  }
-                                : undefined
-                            }
-                            title={sessions[0]?.subject || room}
-                            aria-hidden="true"
-                          >
-                            {subjVisual ? (
-                              subjVisual.emoji
-                            ) : (
-                              <DoorOpen className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-600 dark:text-sky-400" />
-                            )}
+                            <b style={{ color: sec.color }}>{checkedInSec}</b> / {sec.items.length}
                           </span>
                         </div>
 
-                        {isEmpty ? (
-                          <span className="text-xs font-bold text-slate-400 dark:text-slate-500 text-center w-full py-2">
-                            فارغة
-                          </span>
-                        ) : (
-                          <>
-                            <div className="text-[17px] sm:text-xl font-extrabold tabular-nums text-slate-950 dark:text-white text-center tracking-normal leading-none py-1 truncate w-full">
-                              {sessions.map((s) => s.classId).join(' + ')}
-                            </div>
-                            <div className="text-[10.5px] sm:text-[11px] font-bold text-slate-500 dark:text-slate-400 truncate w-full text-center leading-tight">
-                              {sessions[0]?.teacherName}
-                            </div>
-                          </>
-                        )}
-                      </button>
+                        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2">
+                          {sec.items.map((room, idx) => {
+                            const sessions = roomMap[room] || [];
+                            const isActive = room === selectedRoom;
+                            const isEmpty = sessions.length === 0;
+                            const sessionClassIds = new Set(sessions.map((s) => s.classId));
+
+                            const roomAbsences = Object.values(record.studentAbsences).filter(
+                              (a) => !a.justified && sessionClassIds.has(a.classId)
+                            );
+                            const roomAbsentInPeriod = roomAbsences.filter(
+                              (a) => !!resolveAbsencePeriods(a, activeDate, state)[periodIndex]
+                            ).length;
+                            const roomAbsentOther = Math.max(
+                              0,
+                              roomAbsences.length - roomAbsentInPeriod
+                            );
+
+                            const roomPeriodChecks = sessions
+                              .map((s) => record.periodChecks?.[`${s.classId}::${periodIndex}`])
+                              .filter((x): x is NonNullable<typeof x> => !!x);
+                            const isCheckedInThisPeriod =
+                              sessions.length > 0 && roomPeriodChecks.length === sessions.length;
+                            const isDayChecked =
+                              sessions.length > 0 &&
+                              sessions.every(
+                                (s) =>
+                                  !!record.classChecked[s.classId] ||
+                                  !!record.periodChecks?.[`${s.classId}::${periodIndex}`]
+                              );
+                            const hasAbsenceHighlight = roomAbsentInPeriod > 0;
+                            const isCheckedVisual =
+                              !hasAbsenceHighlight && (isCheckedInThisPeriod || isDayChecked);
+                            const badgeAbsCount =
+                              roomAbsentInPeriod > 0 ? roomAbsentInPeriod : roomAbsentOther;
+
+                            const roomLabelColor = hasAbsenceHighlight
+                              ? 'text-[#ffb3c1]'
+                              : isCheckedVisual
+                                ? 'text-[#5eead4]'
+                                : isActive
+                                  ? 'text-[#b8d4ff]'
+                                  : isEmpty
+                                    ? 'text-slate-300'
+                                    : 'text-slate-200';
+
+                            const classLabelColor = hasAbsenceHighlight
+                              ? 'text-[#ff8fa3] drop-shadow-[0_0_12px_rgba(255,77,109,0.45)]'
+                              : isCheckedVisual
+                                ? 'text-[#2dd4a0] drop-shadow-[0_0_12px_rgba(45,212,160,0.4)]'
+                                : isActive
+                                  ? 'text-[#9ac4ff] drop-shadow-[0_0_14px_rgba(76,141,255,0.5)]'
+                                  : 'text-[#f1f5ff]';
+
+                            return (
+                              <button
+                                key={room}
+                                type="button"
+                                style={{ animationDelay: `${Math.min(idx * 18, 220)}ms` }}
+                                onPointerDown={(e) => handleRoomPointerDown(e, room, sessions)}
+                                onPointerMove={handleRoomPointerMove}
+                                onPointerUp={clearRoomLongPress}
+                                onPointerCancel={clearRoomLongPress}
+                                onContextMenu={(e) => {
+                                  if (isOwnerUser && !isTeacherRestricted) {
+                                    e.preventDefault();
+                                  }
+                                }}
+                                onClick={() => {
+                                  if (longPressFiredRef.current) {
+                                    longPressFiredRef.current = false;
+                                    return;
+                                  }
+                                  triggerHaptic(12);
+                                  openRoom(room);
+                                }}
+                                className={`aurora-hall min-h-[96px] sm:min-h-[102px] px-2 py-2.5 flex flex-col items-center justify-center gap-1 text-center ${
+                                  hasAbsenceHighlight
+                                    ? 'aurora-hall-hot'
+                                    : isCheckedVisual
+                                      ? 'aurora-hall-done'
+                                      : isEmpty
+                                        ? 'aurora-hall-empty'
+                                        : roomAbsentOther > 0
+                                          ? 'aurora-hall-other-abs'
+                                          : ''
+                                } ${isActive ? 'aurora-hall-sel' : ''}`}
+                              >
+                                {badgeAbsCount > 0 && (hasAbsenceHighlight || !isCheckedVisual) ? (
+                                  <span
+                                    className="aurora-badge-no absolute top-[7px] right-[7px] z-10 min-w-[21px] h-[21px] px-1.5 rounded-full text-[11px] font-extrabold tabular-nums flex items-center justify-center"
+                                    title={`غيابات الحصة: ${badgeAbsCount}`}
+                                  >
+                                    {badgeAbsCount}
+                                  </span>
+                                ) : isCheckedVisual ? (
+                                  <span
+                                    className="aurora-badge-ok absolute top-[7px] right-[7px] z-10 w-[21px] h-[21px] rounded-full flex items-center justify-center"
+                                    aria-label="تم فحص القاعة"
+                                  >
+                                    <Check className="w-3 h-3 stroke-[3.2]" />
+                                  </span>
+                                ) : null}
+
+                                <span
+                                  className={`text-[12px] sm:text-[13px] font-extrabold leading-tight truncate max-w-full ${roomLabelColor}`}
+                                >
+                                  {room}
+                                </span>
+
+                                {isEmpty ? (
+                                  <span className="text-xs font-bold text-slate-400 py-1.5">
+                                    فارغة
+                                  </span>
+                                ) : (
+                                  <>
+                                    <span
+                                      className={`text-[20px] sm:text-[22px] font-extrabold tabular-nums leading-[1.2] tracking-tight truncate max-w-full ${classLabelColor}`}
+                                    >
+                                      {sessions.map((s) => s.classId).join(' + ')}
+                                    </span>
+                                    <span className="text-[11px] font-semibold text-slate-300 truncate max-w-full leading-tight">
+                                      أ. {sessions[0]?.teacherName}
+                                    </span>
+                                  </>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
               )}
 
               {unassignedClasses.length > 0 && (
-                <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                  <div className="text-xs font-bold text-amber-700 dark:text-amber-300">
+                <div className="aurora-glass rounded-[18px] p-3 space-y-2">
+                  <div className="text-xs font-bold text-amber-300">
                     أقسام تدرس حاليًا بدون قاعة محددة ({unassignedClasses.length}):
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1774,7 +1964,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                           setLetterFilter('');
                           setShowMobileDetail(true);
                         }}
-                        className="min-h-[38px] px-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-800 hover:bg-amber-100 dark:bg-amber-500/15 dark:border-amber-400/35 text-xs font-bold dark:text-amber-200 dark:hover:bg-amber-500/25"
+                        className="min-h-[38px] px-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
                       >
                         {s.classId} ({s.subject})
                       </button>
@@ -1784,9 +1974,9 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               )}
             </>
           ) : (
-            <>
+            <div className="aurora-glass rounded-[20px] p-3 sm:p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+                <h2 className="text-base font-extrabold text-white">
                   {isTeacherRestricted
                     ? `أقسامك المبرمجة في ح${periodIndex + 1} (${filteredClasses.length})`
                     : `اختر القسم (${state.classes.length} قسمًا)`}
@@ -1794,7 +1984,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               </div>
 
               {!isTeacherRestricted && (
-                <div className="grid grid-cols-5 gap-1 p-1 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl">
+                <div className="grid grid-cols-5 gap-1 p-1 bg-black/30 border border-white/10 rounded-[14px]">
                   {[
                     { id: 'all', label: 'الكل' },
                     { id: '1', label: '1م' },
@@ -1806,10 +1996,10 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                       key={lvl.id}
                       type="button"
                       onClick={() => setLevelFilter(lvl.id)}
-                      className={`min-h-[38px] rounded-lg text-xs font-extrabold transition-colors ${
+                      className={`min-h-[36px] rounded-[10px] text-xs font-extrabold transition-all ${
                         levelFilter === lvl.id
-                          ? 'bg-blue-600 text-white shadow-xs dark:bg-emerald-500 dark:text-slate-950'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                          ? 'bg-gradient-to-br from-[#2dd4a0] to-[#10b981] text-[#022c22]'
+                          : 'text-slate-300 hover:text-white'
                       }`}
                     >
                       {lvl.label}
@@ -1819,7 +2009,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               )}
 
               <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2 pt-1">
-                {filteredClasses.map((c) => {
+                {filteredClasses.map((c, idx) => {
                   const classAbsences = Object.values(record.studentAbsences).filter(
                     (a) => a.classId === c && !a.justified
                   );
@@ -1831,12 +2021,17 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   const classChecked = !!record.classChecked[c] || !!classPeriodCheck;
                   const hasAbsenceHighlight = classAbsentInPeriod > 0;
                   const isCheckedVisual = !hasAbsenceHighlight && classChecked;
-                  const badgeAbsCount = classAbsentInPeriod > 0 ? classAbsentInPeriod : classAbsentOther;
+                  const badgeAbsCount =
+                    classAbsentInPeriod > 0 ? classAbsentInPeriod : classAbsentOther;
+                  const isSelectedClass = c === effectiveClassId;
+
                   return (
                     <button
                       key={c}
                       type="button"
+                      style={{ animationDelay: `${Math.min(idx * 16, 200)}ms` }}
                       onClick={() => {
+                        triggerHaptic(12);
                         onSelectClass(c);
                         setLetterFilter('');
                         setSearchQuery('');
@@ -1844,63 +2039,67 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                         onEnsureBackGuard?.('capture:detail');
                         warnIfPeriodAlreadyRecorded(c, periodIndex);
                       }}
-                      className={`relative min-h-[72px] p-2.5 rounded-2xl border text-right transition-all flex flex-col justify-between ${
+                      className={`aurora-hall min-h-[76px] p-2.5 flex flex-col items-center justify-center gap-1 text-center ${
                         hasAbsenceHighlight
-                          ? c === effectiveClassId
-                            ? 'bg-rose-100/90 border-2 border-rose-600 text-slate-900 dark:bg-rose-950/50 dark:border-rose-400 dark:text-white'
-                            : 'bg-[#fff1f2] border-2 border-[#e11d48] text-slate-900 hover:border-rose-700 dark:bg-rose-950/35 dark:border-rose-500 dark:text-white dark:hover:border-rose-400'
+                          ? 'aurora-hall-hot'
                           : isCheckedVisual
-                            ? c === effectiveClassId
-                              ? 'bg-emerald-100/80 border-2 border-emerald-600 text-slate-900 dark:bg-emerald-950/45 dark:border-emerald-300 dark:text-white'
-                              : 'bg-[#f0fdf4] border-2 border-[#16a34a] text-slate-900 hover:border-emerald-700 dark:bg-emerald-950/30 dark:border-emerald-400 dark:text-white dark:hover:border-emerald-300'
-                            : c === effectiveClassId
-                              ? 'bg-blue-50 border-2 border-blue-600 text-slate-900 dark:bg-sky-500/20 dark:border-sky-400 dark:text-white'
-                              : classAbsentOther > 0
-                                ? 'bg-amber-50/75 border-amber-400 text-slate-900 dark:bg-[#161920] dark:border-amber-500/50 dark:text-white'
-                                : 'bg-white border-slate-200 text-slate-900 shadow-[0_2px_8px_rgba(15,23,42,0.05)] hover:border-blue-400 dark:bg-[#161920] dark:border-slate-800 dark:text-white dark:shadow-none dark:hover:border-slate-600'
-                      }`}
+                            ? 'aurora-hall-done'
+                            : classAbsentOther > 0
+                              ? 'aurora-hall-other-abs'
+                              : ''
+                      } ${isSelectedClass ? 'aurora-hall-sel' : ''}`}
                     >
                       {badgeAbsCount > 0 && (hasAbsenceHighlight || !isCheckedVisual) ? (
                         <span
-                          className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-rose-600 dark:bg-rose-500 text-white tabular-nums text-[11px] font-extrabold flex items-center justify-center shadow-md"
+                          className="aurora-badge-no absolute top-[6px] right-[6px] z-10 min-w-[20px] h-[20px] px-1 rounded-full text-[11px] font-extrabold tabular-nums flex items-center justify-center"
                           title={`غيابات الحصة: ${badgeAbsCount}`}
                         >
                           {badgeAbsCount}
                         </span>
                       ) : isCheckedVisual ? (
                         <span
-                          className="absolute -top-2 -left-2 z-10 w-6 h-6 rounded-full bg-emerald-600 text-white dark:bg-emerald-500 dark:text-slate-950 flex items-center justify-center shadow-md"
+                          className="aurora-badge-ok absolute top-[6px] right-[6px] z-10 w-[20px] h-[20px] rounded-full flex items-center justify-center"
                           aria-label="تم الفحص"
                         >
-                          <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          <Check className="w-3 h-3 stroke-[3.2]" />
                         </span>
                       ) : null}
 
-                      <span className="text-base font-extrabold tabular-nums text-slate-950 dark:text-white leading-none">
+                      <span
+                        className={`text-lg font-extrabold tabular-nums leading-none ${
+                          hasAbsenceHighlight
+                            ? 'text-[#ff8fa3]'
+                            : isCheckedVisual
+                              ? 'text-[#2dd4a0]'
+                              : isSelectedClass
+                                ? 'text-[#9ac4ff]'
+                                : 'text-white'
+                        }`}
+                      >
                         {c}
                       </span>
-                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                      <span className="text-[11px] font-semibold text-slate-300 tabular-nums">
                         {(studentsByClass.get(c) || []).length} تلميذ
                       </span>
                     </button>
                   );
                 })}
               </div>
-            </>
+            </div>
           )}
         </section>
 
         <section
-          className={`lg:col-span-7 bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-sm dark:shadow-none space-y-4 ${
+          className={`lg:col-span-7 aurora-glass rounded-[22px] p-3.5 sm:p-4 space-y-4 ${
             showMobileDetail ? 'block' : 'hidden lg:block'
           }`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setShowMobileDetail(false)}
-                className="lg:hidden min-h-[44px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 whitespace-nowrap shadow-sm shrink-0 transition-colors"
+                className="lg:hidden tactile-press min-h-[44px] px-3.5 rounded-[14px] bg-gradient-to-br from-[#5b9bff] to-[#2563eb] text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 whitespace-nowrap shadow-[0_6px_18px_rgba(37,99,235,0.4)] shrink-0"
               >
                 <DoorOpen className="w-4 h-4 shrink-0" />
                 <span>{browseMode === 'rooms' ? 'القاعات' : 'الأقسام'}</span>
@@ -3238,19 +3437,177 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
         </div>
       )}
 
-      {quickEditOpen && effectiveClassId && (
+      {/* Owner-only long-press bottom sheet: change class or room for this period */}
+      {isOwnerUser && ownerSheetRoom && (
+        <div
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end justify-center"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setOwnerSheetRoom(null)}
+        >
+          <div
+            className="aurora-sheet w-full max-w-lg rounded-t-[28px] px-4 pt-3 pb-7 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-white/30 mx-auto" aria-hidden="true" />
+
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-base font-extrabold text-white">
+                  تغيير القسم أو القاعة — {ownerSheetRoom.room}
+                </h3>
+                <p className="text-xs font-semibold text-slate-300 mt-0.5">
+                  {ownerSheetRoom.sessions.length > 0
+                    ? `القسم الحالي: ${ownerSheetRoom.sessions.map((s) => s.classId).join(' + ')} · أ. ${ownerSheetRoom.sessions[0].teacherName} · الحصة ح${periodIndex + 1}`
+                    : `قاعة فارغة خلال الحصة ح${periodIndex + 1}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOwnerSheetRoom(null)}
+                aria-label="إغلاق"
+                className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 flex items-center justify-center shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {ownerSheetRoom.sessions.length > 0 && (
+              <div className="rounded-2xl bg-white/[0.05] border border-white/10 p-3 space-y-2.5">
+                <label className="block text-xs font-extrabold text-cyan-300">
+                  نقل قسم {ownerSheetRoom.sessions[0].classId} إلى قاعة أخرى (ح{periodIndex + 1} فقط):
+                </label>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={ownerMoveToRoom}
+                    onChange={(e) => setOwnerMoveToRoom(e.target.value)}
+                    className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#090f1d] border border-white/15 text-xs font-bold text-white"
+                  >
+                    <option value="غير محددة">غير محددة</option>
+                    {rooms.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!ownerMoveToRoom || ownerMoveToRoom === ownerSheetRoom.room}
+                    onClick={() =>
+                      handleOwnerApplyRoomChange(ownerSheetRoom.sessions[0].classId, ownerMoveToRoom)
+                    }
+                    className="min-h-[42px] px-4 rounded-xl bg-gradient-to-br from-[#2dd4a0] to-[#10b981] text-[#022c22] text-xs font-extrabold disabled:opacity-40 whitespace-nowrap"
+                  >
+                    تغيير
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-2xl bg-white/[0.05] border border-white/10 p-3 space-y-2.5">
+              <label className="block text-xs font-extrabold text-[#9ac4ff]">
+                تعيين قسم آخر داخل {ownerSheetRoom.room} (ح{periodIndex + 1} فقط):
+              </label>
+              <div className="flex items-center gap-2">
+                <select
+                  value={ownerAssignClassId}
+                  onChange={(e) => setOwnerAssignClassId(e.target.value)}
+                  className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#090f1d] border border-white/15 text-xs font-bold text-white"
+                >
+                  {state.classes.map((cid) => (
+                    <option key={cid} value={cid}>
+                      {cid}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!ownerAssignClassId}
+                  onClick={() =>
+                    handleOwnerApplyRoomChange(ownerAssignClassId, ownerSheetRoom.room)
+                  }
+                  className="min-h-[42px] px-4 rounded-xl bg-gradient-to-br from-[#5b9bff] to-[#2563eb] text-white text-xs font-extrabold disabled:opacity-40 whitespace-nowrap"
+                >
+                  تطبيق
+                </button>
+              </div>
+            </div>
+
+            <div className="grid gap-2">
+              {ownerSheetRoom.sessions[0]?.classId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cid = ownerSheetRoom.sessions[0].classId;
+                    setOwnerSheetRoom(null);
+                    setQuickEditClassId(cid);
+                    setQuickEditOpen(true);
+                    onEnsureBackGuard?.('capture:edit');
+                  }}
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-sm font-bold text-white flex items-center gap-3 text-right transition-colors"
+                >
+                  <span className="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-300 flex items-center justify-center shrink-0">
+                    <Pencil className="w-4 h-4" />
+                  </span>
+                  <span>تعديل كامل للحصة (القسم / القاعة / الأستاذ)</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  const targetRoom = ownerSheetRoom.room;
+                  setOwnerSheetRoom(null);
+                  openRoom(targetRoom);
+                }}
+                className="w-full min-h-[48px] px-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-sm font-bold text-white flex items-center gap-3 text-right transition-colors"
+              >
+                <span className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-300 flex items-center justify-center shrink-0">
+                  <DoorOpen className="w-4 h-4" />
+                </span>
+                <span>فتح القاعة لتسجيل الغياب</span>
+              </button>
+
+              {ownerSheetRoom.sessions[0]?.classId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cid = ownerSheetRoom.sessions[0].classId;
+                    setOwnerSheetRoom(null);
+                    onOpenSmartSchedule('teachers', cid);
+                  }}
+                  className="w-full min-h-[48px] px-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-sm font-bold text-white flex items-center gap-3 text-right transition-colors"
+                >
+                  <span className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0">
+                    <ArrowLeftRight className="w-4 h-4" />
+                  </span>
+                  <span>تبديل الأساتذة في جدول الأسبوع</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {quickEditOpen && (quickEditClassId || effectiveClassId) && (
         <QuickSlotEditModal
           isOpen={true}
-          onClose={() => setQuickEditOpen(false)}
+          onClose={() => {
+            setQuickEditOpen(false);
+            setQuickEditClassId(null);
+          }}
           state={state}
-          classId={effectiveClassId}
+          classId={quickEditClassId || effectiveClassId}
           dayIndex={activeDayIndex}
           periodIndex={periodIndex}
           onSaveSlot={(input) => {
             onSaveQuickSlot(input);
             setQuickEditOpen(false);
+            setQuickEditClassId(null);
           }}
-          onOpenTeacherSwap={() => onOpenSmartSchedule('teachers', effectiveClassId)}
+          onOpenTeacherSwap={() =>
+            onOpenSmartSchedule('teachers', quickEditClassId || effectiveClassId)
+          }
         />
       )}
     </div>

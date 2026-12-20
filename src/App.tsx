@@ -6193,32 +6193,37 @@ export default function App() {
   }
 
   return (
-    <div className="theme-dark min-h-dvh flex flex-col bg-[#080c14] text-slate-100">
-      <header className="no-print sticky top-0 z-40 backdrop-blur-md border-b bg-[#0b1120]/95 border-slate-800 text-slate-100">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-13 flex items-center justify-between gap-2 sm:gap-6">
+    <div className="theme-dark relative isolate min-h-dvh flex flex-col bg-[#04060d] text-[#f1f5ff]">
+      <div className="no-print aurora-bg" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+      <header className="no-print sticky top-0 z-40 backdrop-blur-xl border-b bg-[#060a14]/75 border-white/10 text-slate-100">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-6">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-sm font-extrabold whitespace-nowrap hidden sm:inline text-white">
               مسيّر الغيابات
             </span>
             {teacherDuty ? (
-              <div className="min-h-[36px] px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap bg-slate-900 border-slate-700 text-slate-200">
-                <Calendar className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
+              <div className="min-h-[38px] px-3 rounded-[14px] aurora-glass text-xs font-bold flex items-center gap-1.5 whitespace-nowrap text-slate-100">
+                <Calendar className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
                 <span>{formatArabicDateLine(activeDate)}</span>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => setDateBarOpen((v) => !v)}
-                className={`min-h-[36px] px-2.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`min-h-[38px] px-3 rounded-[14px] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   !isToday
-                    ? 'bg-amber-500/20 border-amber-400 text-amber-300'
-                    : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-slate-500'
+                    ? 'bg-amber-500/20 border border-amber-400/70 text-amber-200'
+                    : 'aurora-glass text-slate-100 hover:border-white/25'
                 }`}
                 title="اضغط لتغيير التاريخ"
               >
-                <Calendar className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
+                <Calendar className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
                 <span>{formatArabicDateLine(activeDate)}</span>
-                {!isToday && <span className="text-[10px] text-amber-400">(تاريخ سابق)</span>}
+                {!isToday && <span className="text-[10px] text-amber-300">(تاريخ سابق)</span>}
               </button>
             )}
           </div>
@@ -6286,7 +6291,7 @@ export default function App() {
                   onClick={() => void handleManualCloudRefresh(false)}
                   title="تحديث ومزامنة الغيابات من السحابة الآن"
                   aria-label="تحديث ومزامنة الغيابات من السحابة"
-                  className="min-h-[36px] min-w-[36px] sm:px-2.5 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-extrabold transition-colors disabled:opacity-60 bg-slate-900 border-slate-700 text-sky-300 hover:bg-slate-800"
+                  className="tactile-press min-h-[38px] min-w-[38px] sm:px-3 rounded-[14px] aurora-glass flex items-center justify-center gap-1.5 text-xs font-extrabold transition-colors disabled:opacity-60 text-[#9cc0ff] hover:border-white/25"
                 >
                   <RefreshCw className={`w-4 h-4 shrink-0 ${cloudRefreshing ? 'animate-spin' : ''}`} />
                   <span className="hidden sm:inline">مزامنة</span>
@@ -6302,7 +6307,7 @@ export default function App() {
                   setReportSubTab('sheet');
                   setTimeout(() => triggerPrintOrAndroidPdf(formatArabicFullDateTitle(activeDate)), 150);
                 }}
-                className="min-h-[36px] px-2.5 sm:px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="aurora-pdf-btn tactile-press min-h-[38px] px-3 sm:px-4 rounded-[14px] text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Printer className="w-3.5 h-3.5 shrink-0" />
                 <span>PDF</span>
@@ -6317,7 +6322,7 @@ export default function App() {
                   onClick={() => void handleManualCloudRefresh(false)}
                   title="تحديث ومزامنة الغيابات من السحابة الآن"
                   aria-label="تحديث ومزامنة الغيابات من السحابة"
-                  className="min-h-[36px] min-w-[36px] rounded-xl border flex items-center justify-center transition-colors disabled:opacity-60 bg-slate-900 border-slate-700 text-sky-300 hover:bg-slate-800"
+                  className="tactile-press min-h-[38px] min-w-[38px] rounded-[14px] aurora-glass flex items-center justify-center transition-colors disabled:opacity-60 text-[#9cc0ff] hover:border-white/25"
                 >
                   <RefreshCw className={`w-4 h-4 shrink-0 ${cloudRefreshing ? 'animate-spin' : ''}`} />
                 </button>
@@ -6325,7 +6330,7 @@ export default function App() {
               <div className="hidden sm:block">
                 <PWAInstallPrompt compact disableAutoOpen />
               </div>
-              <div className="text-[11px] font-extrabold truncate max-w-[140px] text-slate-300">
+              <div className="text-[11px] font-extrabold truncate max-w-[140px] text-slate-200">
                 {previewTeacher ? `أ. ${previewTeacher.name}` : cloudMember?.displayLabel}
               </div>
             </div>
@@ -6427,7 +6432,7 @@ export default function App() {
         )}
       </header>
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 pb-20 md:pb-8">
+      <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-4 pb-24 md:pb-8">
         {cloudWriteAlert && (
           <div className="no-print mb-3 rounded-2xl bg-amber-950/85 border border-amber-500/70 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs font-extrabold text-amber-100 shadow-lg">
             <span>{cloudWriteAlert}</span>
@@ -6448,6 +6453,7 @@ export default function App() {
             selectedClassId={selectedClassId}
             currentUserUid={cloudUser?.uid}
             assignedCloudClasses={isFullOptionAAccess ? undefined : optionAAssignedClasses}
+            isOwnerUser={isCloudAdminUser}
             canRecordStudentAbsences={canRecordStudentAbsences}
             canManageStaffAbsences={canManageStaffAbsences}
             canManageRoomsAndSchedules={canManageRoomsAndSchedules}
@@ -6662,8 +6668,8 @@ export default function App() {
         )}
       </main>
 
-      <nav className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 backdrop-blur-md border-t bg-[#0b1120]/95 border-slate-800">
-        <div className="flex items-center h-14">
+      <nav className="no-print md:hidden fixed bottom-3 inset-x-3 z-40 rounded-[24px] p-1.5 aurora-dock">
+        <div className="flex items-center gap-0.5">
           {navTabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -6672,19 +6678,23 @@ export default function App() {
                 key={tab.id}
                 type="button"
                 onClick={() => handleNavTabClick(tab.id)}
-                className={`relative flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                className={`relative flex-1 min-w-0 min-h-[50px] py-1.5 rounded-[18px] flex flex-col items-center justify-center gap-0.5 transition-all ${
                   active
-                    ? 'text-blue-600 dark:text-emerald-400 font-extrabold'
-                    : 'text-slate-500 dark:text-slate-400 font-semibold'
+                    ? 'aurora-dock-active text-white font-extrabold'
+                    : 'text-slate-400 hover:text-slate-200 font-semibold'
                 }`}
               >
                 <div className="relative">
                   {tab.emoji ? (
-                    <span className="text-[20px] leading-none block" aria-hidden="true">
+                    <span className="text-[19px] leading-none block" aria-hidden="true">
                       {tab.emoji}
                     </span>
                   ) : (
-                    <Icon className="w-[20px] h-[20px]" />
+                    <Icon
+                      className={`w-[19px] h-[19px] transition-colors ${
+                        active ? 'text-[#2dd4a0] drop-shadow-[0_0_8px_rgba(45,212,160,0.55)]' : ''
+                      }`}
+                    />
                   )}
                   {!!tab.badgeCount && tab.badgeCount > 0 && (
                     <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold font-mono-num flex items-center justify-center leading-none">
@@ -6692,7 +6702,7 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] tracking-tight whitespace-nowrap truncate max-w-full px-1">
+                <span className="text-[10.5px] tracking-tight whitespace-nowrap truncate max-w-full px-0.5">
                   {tab.label}
                 </span>
               </button>
@@ -6701,38 +6711,44 @@ export default function App() {
           <button
             type="button"
             onClick={() => setNotesModalOpen(true)}
-            className={`relative flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 transition-colors ${
+            className={`relative flex-1 min-w-0 min-h-[50px] py-1.5 rounded-[18px] flex flex-col items-center justify-center gap-0.5 transition-all ${
               notesModalOpen
-                ? 'text-emerald-400 font-extrabold'
-                : 'text-slate-400 font-semibold'
+                ? 'aurora-dock-active text-white font-extrabold'
+                : 'text-slate-400 hover:text-slate-200 font-semibold'
             }`}
           >
             <div className="relative">
-              <MessageSquarePlus className="w-[20px] h-[20px]" />
+              <MessageSquarePlus
+                className={`w-[19px] h-[19px] transition-colors ${
+                  notesModalOpen ? 'text-[#2dd4a0] drop-shadow-[0_0_8px_rgba(45,212,160,0.55)]' : ''
+                }`}
+              />
               {isNoteReviewer && !isPreviewingAsTeacher && unreadTeacherNotesCount > 0 && (
                 <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold tabular-nums flex items-center justify-center leading-none">
                   {unreadTeacherNotesCount}
                 </span>
               )}
             </div>
-            <span className="text-[11px] tracking-tight whitespace-nowrap">
+            <span className="text-[10.5px] tracking-tight whitespace-nowrap truncate max-w-full px-0.5">
               {isNoteReviewer && !isPreviewingAsTeacher ? 'الملاحظات' : 'ملاحظة'}
             </span>
           </button>
           <button
             type="button"
             onClick={() => setAccountOpen(true)}
-            className={`relative flex-1 min-w-0 h-full flex flex-col items-center justify-center gap-0.5 transition-colors ${
-              accountOpen || cloudUser
-                ? 'text-blue-600 dark:text-emerald-400 font-extrabold'
-                : 'text-slate-500 dark:text-slate-400 font-semibold'
+            className={`relative flex-1 min-w-0 min-h-[50px] py-1.5 rounded-[18px] flex flex-col items-center justify-center gap-0.5 transition-all ${
+              accountOpen
+                ? 'aurora-dock-active text-white font-extrabold'
+                : cloudUser
+                  ? 'text-[#2dd4a0] font-semibold'
+                  : 'text-slate-400 hover:text-slate-200 font-semibold'
             }`}
           >
             <div className="relative">
               {cloudUser ? (
-                <UserCheck className="w-[20px] h-[20px]" />
+                <UserCheck className="w-[19px] h-[19px]" />
               ) : (
-                <LogIn className="w-[20px] h-[20px]" />
+                <LogIn className="w-[19px] h-[19px]" />
               )}
               {pendingTeamCount > 0 && (
                 <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-extrabold font-mono-num flex items-center justify-center leading-none">
@@ -6740,7 +6756,7 @@ export default function App() {
                 </span>
               )}
             </div>
-            <span className="text-[11px] tracking-tight whitespace-nowrap">
+            <span className="text-[10.5px] tracking-tight whitespace-nowrap truncate max-w-full px-0.5">
               {cloudUser ? 'حسابي' : 'الدخول'}
             </span>
           </button>
