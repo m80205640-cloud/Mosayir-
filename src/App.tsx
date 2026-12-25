@@ -26,11 +26,14 @@ import { PWAInstallPrompt } from './components/PWAInstallModal';
 import { ReportPrintView } from './components/ReportPrintView';
 import { SmartScheduleModal, type SmartScheduleTabId } from './components/SmartScheduleModal';
 import { StaffView } from './components/StaffView';
-import { TeacherNotesModal } from './components/TeacherNotesModal';
+import { TeacherNotesModal, type NoteRecipientOption } from './components/TeacherNotesModal';
 import { YesterdayView } from './components/YesterdayView';
 import {
   deleteTeacherNote,
+  isNoteUnreadForTeacher,
   markTeacherNoteRead,
+  markTeacherNoteSeenByRecipient,
+  replyToTeacherNote,
   sendTeacherNote,
   subscribeMyTeacherNotes,
   subscribeTeacherNotesForAdmin,
@@ -789,10 +792,32 @@ export default function App() {
 
   const seenAutoPopupNoteIdsRef = useRef<Set<string>>(new Set());
 
-  const unreadTeacherNotesCount = useMemo(
-    () => teacherNotes.filter((n) => n.status === 'unread').length,
-    [teacherNotes]
-  );
+  const noteRecipientOptions = useMemo<NoteRecipientOption[]>(() => {
+    const myUid = cloudUser?.uid;
+    return teamMembers
+      .filter((m) => m.status === 'approved' && m.uid !== myUid)
+      .map((m) => ({
+        uid: m.uid,
+        label: m.displayLabel,
+        roleLabel:
+          m.role === 'admin'
+            ? 'المالك'
+            : m.role === 'staff_admin'
+              ? 'مستشار / إداري'
+              : 'أستاذ',
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'ar'));
+  }, [teamMembers, cloudUser?.uid]);
+
+  const unreadTeacherNotesCount = useMemo(() => {
+    const uid = cloudUser?.uid || '';
+    if (isNoteReviewer && !previewTeacherId) {
+      return teacherNotes.filter(
+        (n) => n.status === 'unread' && !n.recipientUid && n.authorUid !== uid
+      ).length;
+    }
+    return teacherNotes.filter((n) => isNoteUnreadForTeacher(n, uid)).length;
+  }, [teacherNotes, isNoteReviewer, previewTeacherId, cloudUser?.uid]);
 
   useEffect(() => {
     const schoolId = cloudWorkspace?.schoolId;
@@ -806,11 +831,27 @@ export default function App() {
       setTeacherNotes(items);
       if (isNoteReviewer && !previewTeacherId) {
         const freshUnread = items.filter(
-          (n) => n.status === 'unread' && !seenAutoPopupNoteIdsRef.current.has(n.noteId)
+          (n) =>
+            n.status === 'unread' &&
+            !n.recipientUid &&
+            n.authorUid !== uid &&
+            !seenAutoPopupNoteIdsRef.current.has(n.noteId)
         );
         if (freshUnread.length > 0) {
           for (const n of freshUnread) seenAutoPopupNoteIdsRef.current.add(n.noteId);
           setNotesModalOpen(true);
+        }
+      } else {
+        const freshForTeacher = items.filter(
+          (n) =>
+            isNoteUnreadForTeacher(n, uid) &&
+            !seenAutoPopupNoteIdsRef.current.has(`${n.noteId}:${n.replyAtMs || n.createdAtMs}`)
+        );
+        if (freshForTeacher.length > 0) {
+          for (const n of freshForTeacher) {
+            seenAutoPopupNoteIdsRef.current.add(`${n.noteId}:${n.replyAtMs || n.createdAtMs}`);
+          }
+          notify('لديك ملاحظة أو رد جديد من الإدارة — افتح تبويب «ملاحظة».', 'info');
         }
       }
     };
@@ -827,6 +868,7 @@ export default function App() {
     isCloudAdminUser,
     isNoteReviewer,
     previewTeacherId,
+    notify,
   ]);
 
 
@@ -847,9 +889,50 @@ export default function App() {
   );
 
   const handleMarkAllTeacherNotesRead = useCallback(async (): Promise<void> => {
-    const unread = teacherNotes.filter((n) => n.status === 'unread');
+    const uid = cloudUser?.uid || '';
+    const unread = teacherNotes.filter(
+      (n) => n.status === 'unread' && !n.recipientUid && n.authorUid !== uid
+    );
     await Promise.all(unread.map((n) => handleMarkTeacherNoteRead(n.noteId)));
-  }, [teacherNotes, handleMarkTeacherNoteRead]);
+  }, [teacherNotes, cloudUser?.uid, handleMarkTeacherNoteRead]);
+
+  const handleReplyTeacherNote = useCallback(
+    async (noteId: string, replyMessage: string): Promise<boolean> => {
+      const schoolId = cloudWorkspace?.schoolId;
+      const uid = cloudUser?.uid;
+      if (!schoolId || !uid) return false;
+      const replyByName =
+        cloudMember?.displayLabel || cloudUser?.displayName || (isCloudAdminUser ? 'المالك' : 'المستشار');
+      try {
+        await replyToTeacherNote({
+          schoolId,
+          noteId,
+          replyMessage,
+          replyByUid: uid,
+          replyByName,
+        });
+        notify('تم إرسال الرد إلى الأستاذ بنجاح ✓', 'success');
+        return true;
+      } catch {
+        notify('تعذّر إرسال الرد، تحقّق من الاتصال بالإنترنت.', 'warning');
+        return false;
+      }
+    },
+    [cloudWorkspace?.schoolId, cloudUser?.uid, cloudUser?.displayName, cloudMember?.displayLabel, isCloudAdminUser, notify]
+  );
+
+  const handleMarkTeacherNoteSeenByRecipient = useCallback(
+    async (noteId: string): Promise<void> => {
+      const schoolId = cloudWorkspace?.schoolId;
+      if (!schoolId) return;
+      try {
+        await markTeacherNoteSeenByRecipient({ schoolId, noteId });
+      } catch {
+        notify('تعذّر تحديث حالة القراءة.', 'warning');
+      }
+    },
+    [cloudWorkspace?.schoolId, notify]
+  );
 
   const handleDeleteTeacherNote = useCallback(
     async (noteId: string): Promise<void> => {
@@ -937,6 +1020,8 @@ export default function App() {
       message: string;
       room?: string;
       classId?: string;
+      recipientUid?: string;
+      recipientName?: string;
     }): Promise<boolean> => {
       const schoolId = cloudWorkspace?.schoolId;
       const uid = cloudUser?.uid;
@@ -948,7 +1033,7 @@ export default function App() {
         previewTeacher?.name ||
         cloudMember?.displayLabel ||
         cloudUser?.displayName ||
-        'عضو الفريق';
+        (isCloudAdminUser ? 'المالك' : 'عضو الفريق');
       const authorRole = isCloudAdminUser
         ? 'المالك'
         : isAdvisorUser
@@ -966,8 +1051,15 @@ export default function App() {
           classId: payload.classId,
           category: payload.category,
           message: payload.message,
+          recipientUid: payload.recipientUid,
+          recipientName: payload.recipientName,
         });
-        notify('تم إرسال رسالتك إلى المالك والمستشار بنجاح ✓', 'success');
+        notify(
+          payload.recipientName
+            ? `تم إرسال ملاحظتك إلى ${payload.recipientName} بنجاح ✓`
+            : 'تم إرسال رسالتك إلى المالك والمستشار بنجاح ✓',
+          'success'
+        );
         return true;
       } catch {
         notify('تعذّر إرسال الرسالة، تحقّق من الاتصال بالإنترنت.', 'warning');
@@ -5020,7 +5112,9 @@ export default function App() {
         notify('تعديل الحصص والقاعات مقتصر على المخوّلين فقط 🔒', 'warning');
         return;
       }
-      setState((prev) => updateQuickSlotInState(prev, input));
+      const nextState = updateQuickSlotInState(stateRef.current, input);
+      stateRef.current = nextState;
+      setState(nextState);
       scheduleCloudConfigPush('schedule');
       recordManagementAuditLog({
         action: 'admin_schedule',
@@ -5711,7 +5805,7 @@ export default function App() {
         label: teacherDuty ? 'قاعاتي' : 'القاعات',
         icon: ClipboardCheck,
         emoji: teacherDuty
-          ? getSubjectVisualMeta(teacherDuty.teacher.subject).emoji
+          ? getSubjectVisualMeta(teacherDuty.teacher.subject, teacherDuty.teacher.name).emoji
           : undefined,
       },
     ];
@@ -6258,7 +6352,7 @@ export default function App() {
               }`}
             >
               <span>{isNoteReviewer && !isPreviewingAsTeacher ? 'الملاحظات' : 'ملاحظة'}</span>
-              {isNoteReviewer && !isPreviewingAsTeacher && unreadTeacherNotesCount > 0 && (
+              {unreadTeacherNotesCount > 0 && (
                 <span className="tabular-nums text-[11px] font-extrabold text-rose-400">
                   ({unreadTeacherNotesCount})
                 </span>
@@ -6723,7 +6817,7 @@ export default function App() {
                   notesModalOpen ? 'text-[#2dd4a0] drop-shadow-[0_0_8px_rgba(45,212,160,0.55)]' : ''
                 }`}
               />
-              {isNoteReviewer && !isPreviewingAsTeacher && unreadTeacherNotesCount > 0 && (
+              {unreadTeacherNotesCount > 0 && (
                 <span className="absolute -top-1.5 -left-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold tabular-nums flex items-center justify-center leading-none">
                   {unreadTeacherNotesCount}
                 </span>
@@ -6774,13 +6868,14 @@ export default function App() {
         isOpen={notesModalOpen}
         onClose={() => setNotesModalOpen(false)}
         isReviewer={isNoteReviewer && !isPreviewingAsTeacher}
+        currentUid={cloudUser?.uid || ''}
         notes={teacherNotes}
         unreadCount={unreadTeacherNotesCount}
         defaultAuthorName={
           previewTeacher?.name ||
           cloudMember?.displayLabel ||
           cloudUser?.displayName ||
-          'عضو الفريق'
+          (isCloudAdminUser ? 'المالك' : 'عضو الفريق')
         }
         defaultAuthorRole={
           isCloudAdminUser
@@ -6792,9 +6887,12 @@ export default function App() {
                 : 'مشرف'
         }
         contextClassId={selectedClassId}
+        recipientOptions={isNoteReviewer && !isPreviewingAsTeacher ? noteRecipientOptions : []}
         onSend={handleSendTeacherNote}
         onMarkRead={handleMarkTeacherNoteRead}
         onMarkAllRead={handleMarkAllTeacherNotesRead}
+        onReply={handleReplyTeacherNote}
+        onMarkRecipientSeen={handleMarkTeacherNoteSeenByRecipient}
         onDelete={handleDeleteTeacherNote}
       />
 

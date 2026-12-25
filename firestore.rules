@@ -931,6 +931,9 @@ service cloud.firestore {
           'authorRole', 'room', 'classId',
           'category', 'message', 'status',
           'readByUid', 'readByName', 'readAtMs',
+          'recipientUid', 'recipientName',
+          'replyMessage', 'replyByUid', 'replyByName', 'replyAtMs',
+          'recipientReadAtMs',
           'createdAtMs', 'createdAt', 'updatedAt'
         ]) &&
         data.noteId is string &&
@@ -960,6 +963,13 @@ service cloud.firestore {
         (!('readByUid' in data) || (data.readByUid is string && isValidId(data.readByUid))) &&
         (!('readByName' in data) || (data.readByName is string && data.readByName.size() <= 80)) &&
         (!('readAtMs' in data) || data.readAtMs is int) &&
+        (!('recipientUid' in data) || (data.recipientUid is string && isValidId(data.recipientUid))) &&
+        (!('recipientName' in data) || (data.recipientName is string && data.recipientName.size() >= 1 && data.recipientName.size() <= 80)) &&
+        (!('replyMessage' in data) || (data.replyMessage is string && data.replyMessage.size() >= 2 && data.replyMessage.size() <= 800)) &&
+        (!('replyByUid' in data) || (data.replyByUid is string && isValidId(data.replyByUid))) &&
+        (!('replyByName' in data) || (data.replyByName is string && data.replyByName.size() <= 80)) &&
+        (!('replyAtMs' in data) || data.replyAtMs is int) &&
+        (!('recipientReadAtMs' in data) || data.recipientReadAtMs is int) &&
         data.createdAtMs is int &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -1503,7 +1513,8 @@ service cloud.firestore {
             isSchoolOwner(schoolId) ||
             isMemStaffAdmin(memberRes(schoolId)) ||
             memCanManageNotices(memberRes(schoolId)) ||
-            (resource != null && existing().authorUid == request.auth.uid)
+            (resource != null && existing().authorUid == request.auth.uid) ||
+            (resource != null && ('recipientUid' in existing()) && existing().recipientUid == request.auth.uid)
           );
 
         allow list: if isStaffSession() &&
@@ -1513,7 +1524,8 @@ service cloud.firestore {
             isSchoolOwner(schoolId) ||
             isMemStaffAdmin(memberRes(schoolId)) ||
             memCanManageNotices(memberRes(schoolId)) ||
-            resource.data.authorUid == request.auth.uid
+            resource.data.authorUid == request.auth.uid ||
+            (('recipientUid' in resource.data) && resource.data.recipientUid == request.auth.uid)
           );
 
         allow create: if isStaffSession() &&
@@ -1523,9 +1535,28 @@ service cloud.firestore {
           schoolExists(schoolId) &&
           incoming().authorUid == request.auth.uid &&
           incoming().status == 'unread' &&
+          !('replyMessage' in incoming()) &&
+          !('replyByUid' in incoming()) &&
+          !('replyByName' in incoming()) &&
+          !('replyAtMs' in incoming()) &&
+          !('recipientReadAtMs' in incoming()) &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
-          (isAdmin() || isSchoolOwner(schoolId) || isApprovedMember(schoolId));
+          (
+            (
+              !('recipientUid' in incoming()) &&
+              (isAdmin() || isSchoolOwner(schoolId) || isApprovedMember(schoolId))
+            ) ||
+            (
+              ('recipientUid' in incoming()) &&
+              (
+                isAdmin() ||
+                isSchoolOwner(schoolId) ||
+                isMemStaffAdmin(memberRes(schoolId)) ||
+                memCanManageNotices(memberRes(schoolId))
+              )
+            )
+          );
 
         allow update: if isStaffSession() &&
           isValidId(schoolId) &&
@@ -1540,15 +1571,51 @@ service cloud.firestore {
           incoming().createdAtMs == existing().createdAtMs &&
           incoming().createdAt == existing().createdAt &&
           incoming().updatedAt == request.time &&
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'status', 'readByUid', 'readByName', 'readAtMs', 'updatedAt'
-          ]) &&
-          incoming().readByUid == request.auth.uid &&
           (
-            isAdmin() ||
-            isSchoolOwner(schoolId) ||
-            isMemStaffAdmin(memberRes(schoolId)) ||
-            memCanManageNotices(memberRes(schoolId))
+            // Action 1: Reviewer marks note as read
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'readByUid', 'readByName', 'readAtMs', 'updatedAt'
+              ]) &&
+              incoming().readByUid == request.auth.uid &&
+              (
+                isAdmin() ||
+                isSchoolOwner(schoolId) ||
+                isMemStaffAdmin(memberRes(schoolId)) ||
+                memCanManageNotices(memberRes(schoolId))
+              )
+            ) ||
+            // Action 2: Reviewer replies directly to a teacher's note
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'readByUid', 'readByName', 'readAtMs',
+                'replyMessage', 'replyByUid', 'replyByName', 'replyAtMs', 'updatedAt'
+              ]) &&
+              ('replyMessage' in incoming()) &&
+              incoming().replyByUid == request.auth.uid &&
+              (
+                !('readByUid' in incoming()) ||
+                incoming().readByUid == request.auth.uid ||
+                (('readByUid' in existing()) && incoming().readByUid == existing().readByUid)
+              ) &&
+              (
+                isAdmin() ||
+                isSchoolOwner(schoolId) ||
+                isMemStaffAdmin(memberRes(schoolId)) ||
+                memCanManageNotices(memberRes(schoolId))
+              )
+            ) ||
+            // Action 3: Target teacher acknowledges direct note or reply
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'recipientReadAtMs', 'updatedAt'
+              ]) &&
+              ('recipientReadAtMs' in incoming()) &&
+              (
+                (('recipientUid' in existing()) && existing().recipientUid == request.auth.uid) ||
+                (existing().authorUid == request.auth.uid && ('replyMessage' in existing()))
+              )
+            )
           );
 
         allow delete: if isStaffSession() &&

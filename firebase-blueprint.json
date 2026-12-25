@@ -600,6 +600,42 @@
           "type": "integer",
           "description": "Client timestamp in ms when marked read."
         },
+        "recipientUid": {
+          "type": "string",
+          "description": "Optional target member Firebase Auth UID when sent directly by Owner/Reviewer.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "description": "Optional target member display name.",
+          "maxLength": 80
+        },
+        "replyMessage": {
+          "type": "string",
+          "description": "Optional reply message from Owner/Reviewer to the teacher.",
+          "minLength": 2,
+          "maxLength": 800
+        },
+        "replyByUid": {
+          "type": "string",
+          "description": "UID of Owner/Reviewer who wrote the reply.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "replyByName": {
+          "type": "string",
+          "description": "Display name of Owner/Reviewer who wrote the reply.",
+          "maxLength": 80
+        },
+        "replyAtMs": {
+          "type": "integer",
+          "description": "Client timestamp in ms when reply was sent."
+        },
+        "recipientReadAtMs": {
+          "type": "integer",
+          "description": "Client timestamp in ms when teacher acknowledged the direct note or reply."
+        },
         "createdAtMs": {
           "type": "integer",
           "description": "Client timestamp in ms for ordering."

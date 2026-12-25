@@ -8,11 +8,12 @@ import {
   ROOMS,
   SUBJECT_PALETTE,
   TEACHERS,
+  getSpecialTeacherDefaults,
   getSubjectVisualMeta,
   type SubjectVisualMeta,
 } from '../data/schoolData';
 
-export { SUBJECT_PALETTE, getSubjectVisualMeta, type SubjectVisualMeta };
+export { SUBJECT_PALETTE, getSpecialTeacherDefaults, getSubjectVisualMeta, type SubjectVisualMeta };
 import type {
   AbsentStudentReportRow,
   AppState,
@@ -337,8 +338,29 @@ export function resolveClassSchedules(
   return { ...CLASS_SCHEDULES, ...state.customClassSchedules };
 }
 
+function findExistingRoomFuzzy(roomsList: string[], targetRoom: string): string | null {
+  const norm = normalizeArabicText(targetRoom).replace(/\s+/g, ' ');
+  if (!norm) return null;
+  for (const r of roomsList) {
+    if (normalizeArabicText(r).replace(/\s+/g, ' ') === norm) return r;
+  }
+  return null;
+}
+
+function resolveTeacherRoom(
+  rawRoom: string | undefined,
+  teacherName: string | undefined,
+  existingRooms: string[]
+): string {
+  const clean = (rawRoom || '').trim();
+  if (clean && clean !== 'غير محددة') return clean;
+  const special = getSpecialTeacherDefaults(teacherName);
+  if (!special) return '';
+  return findExistingRoomFuzzy(existingRooms, special.canonicalRoom) || special.canonicalRoom;
+}
+
 export function resolveRooms(
-  state?: Pick<AppState, 'customRooms' | 'customClassSchedules' | 'archivedRooms'>,
+  state?: Pick<AppState, 'customRooms' | 'customClassSchedules' | 'archivedRooms' | 'customTeachers'>,
   includeArchived = false
 ): string[] {
   const seen = new Set<string>();
@@ -361,6 +383,13 @@ export function resolveRooms(
         pushRoom(slot.room);
         if (slot.kind === 'مزدوج') pushRoom(slot.secondaryRoom);
       }
+    }
+  }
+  // Ensure dedicated rooms exist (without duplicating hamza variants) for special teachers present in the school
+  for (const t of resolveTeachers(state, false)) {
+    const special = getSpecialTeacherDefaults(t.name);
+    if (special && !findExistingRoomFuzzy(list, special.canonicalRoom)) {
+      pushRoom(special.canonicalRoom);
     }
   }
   return list;
@@ -478,16 +507,19 @@ export function getRoomClassesAtPeriod(
       teacherNameMap
     );
     const teacherId = subOverride.teacherId || baseTeacherId;
+    const baseTeacherName = (baseTeacherId && teacherNameMap.get(baseTeacherId)) || '';
     const teacherName =
       subOverride.teacherName || (teacherId && teacherNameMap.get(teacherId)) || '—';
 
-    const room = (slot.room || '').trim();
+    const room = resolveTeacherRoom(slot.room, baseTeacherName, rooms);
+    const primarySubject =
+      slot.subject || getSpecialTeacherDefaults(baseTeacherName)?.subjectLabel || '';
     if (room && room !== 'غير محددة') {
       if (!result[room]) result[room] = [];
       result[room].push({
         room,
         classId,
-        subject: slot.subject,
+        subject: primarySubject,
         teacherId,
         teacherName,
         kind: slot.kind,
@@ -495,7 +527,6 @@ export function getRoomClassesAtPeriod(
     }
 
     if (slot.kind === 'مزدوج' && slot.secondarySubject) {
-      const secondaryRoom = (slot.secondaryRoom || slot.room || '').trim();
       const baseSecondaryTeacherId = getSlotSecondaryTeacherId(classId, slot, assignments);
       const secOverride = findSubstituteTeacherForPeriod(
         baseSecondaryTeacherId,
@@ -504,18 +535,29 @@ export function getRoomClassesAtPeriod(
         teacherNameMap
       );
       const secondaryTeacherId = secOverride.teacherId || baseSecondaryTeacherId;
+      const baseSecondaryTeacherName =
+        (baseSecondaryTeacherId && teacherNameMap.get(baseSecondaryTeacherId)) || '';
       const secondaryTeacherName =
         secOverride.teacherName ||
         (secondaryTeacherId && teacherNameMap.get(secondaryTeacherId)) ||
         teacherName;
+      const secondaryRawRoom =
+        (slot.secondaryRoom || '').trim() ||
+        (getSpecialTeacherDefaults(baseSecondaryTeacherName) ? '' : slot.room);
+      const secondaryRoom = resolveTeacherRoom(secondaryRawRoom, baseSecondaryTeacherName, rooms);
+      const resolvedSecTeacherId = secondaryTeacherId || teacherId;
       if (secondaryRoom && secondaryRoom !== 'غير محددة') {
         if (!result[secondaryRoom]) result[secondaryRoom] = [];
-        if (!result[secondaryRoom].some((x) => x.classId === classId)) {
+        if (
+          !result[secondaryRoom].some(
+            (x) => x.classId === classId && x.teacherId === resolvedSecTeacherId
+          )
+        ) {
           result[secondaryRoom].push({
             room: secondaryRoom,
             classId,
-            subject: `${slot.subject} / ${slot.secondarySubject}`,
-            teacherId: secondaryTeacherId || teacherId,
+            subject: slot.secondarySubject,
+            teacherId: resolvedSecTeacherId,
             teacherName: secondaryTeacherName,
             kind: slot.kind,
           });
@@ -540,6 +582,7 @@ export function getUnassignedRoomClassesAtPeriod(
   const classesList = state?.classes && state.classes.length > 0 ? state.classes : CLASSES;
   const activeSubs = getActiveSubstitutionsForDate(dateISO, state);
 
+  const rooms = resolveRooms(state);
   const teacherNameMap = new Map<string, string>();
   for (const t of teachers) teacherNameMap.set(t.id, t.name);
 
@@ -547,9 +590,10 @@ export function getUnassignedRoomClassesAtPeriod(
   for (const classId of classesList) {
     const slot = schedules[classId]?.[dayIndex]?.[periodIndex] || null;
     if (!slot) continue;
-    const room = (slot.room || '').trim();
+    const baseTeacherId = getSlotTeacherId(classId, slot, assignments);
+    const baseTeacherName = (baseTeacherId && teacherNameMap.get(baseTeacherId)) || '';
+    const room = resolveTeacherRoom(slot.room, baseTeacherName, rooms);
     if (!room || room === 'غير محددة') {
-      const baseTeacherId = getSlotTeacherId(classId, slot, assignments);
       const subOverride = findSubstituteTeacherForPeriod(
         baseTeacherId,
         periodIndex,
@@ -613,7 +657,9 @@ export function getTeacherDayPeriods(
   const classesList = state?.classes && state.classes.length > 0 ? state.classes : CLASSES;
   const activeSubs = getActiveSubstitutionsForDate(dateISO, state);
   const incomingSubs = activeSubs.filter((s) => s.substituteTeacherId === teacherId);
-  const teacherNameMap = new Map(resolveTeachers(state, true).map((t) => [t.id, t.name]));
+  const allTeachersList = resolveTeachers(state, true);
+  const teacherNameMap = new Map(allTeachersList.map((t) => [t.id, t.name]));
+  const knownRooms = resolveRooms(state);
 
   const list: Array<{
     periodIndex: number;
@@ -633,6 +679,16 @@ export function getTeacherDayPeriods(
       if (!slot) continue;
       const primaryId = getSlotTeacherId(classId, slot, assignments);
       const secondaryId = getSlotSecondaryTeacherId(classId, slot, assignments);
+      const primaryName = (primaryId && teacherNameMap.get(primaryId)) || '';
+      const secondaryName = (secondaryId && teacherNameMap.get(secondaryId)) || '';
+      const primaryRoomResolved =
+        resolveTeacherRoom(slot.room, primaryName, knownRooms) || 'غير محددة';
+      const secondaryRawRoom =
+        (slot.secondaryRoom || '').trim() ||
+        (getSpecialTeacherDefaults(secondaryName) ? '' : slot.room);
+      const secondaryRoomResolved =
+        resolveTeacherRoom(secondaryRawRoom, secondaryName, knownRooms) || 'غير محددة';
+
       if (primaryId === teacherId) {
         const key = `${i}::${classId}`;
         if (!seenKey.has(key)) {
@@ -641,7 +697,7 @@ export function getTeacherDayPeriods(
             periodIndex: i,
             classId,
             subject: slot.subject,
-            room: (slot.room || '').trim() || 'غير محددة',
+            room: primaryRoomResolved,
           });
         }
       } else if (secondaryId === teacherId && slot.secondarySubject) {
@@ -651,7 +707,7 @@ export function getTeacherDayPeriods(
           periodIndex: i,
           classId,
           subject: slot.secondarySubject,
-          room: (slot.secondaryRoom || slot.room || '').trim() || 'غير محددة',
+          room: secondaryRoomResolved,
         });
       }
 
@@ -671,7 +727,7 @@ export function getTeacherDayPeriods(
               periodIndex: i,
               classId,
               subject: slot.subject,
-              room: (slot.room || '').trim() || 'غير محددة',
+              room: primaryRoomResolved,
               substitutedFromTeacherId: sub.absentTeacherId,
               substitutedFromTeacherName:
                 teacherNameMap.get(sub.absentTeacherId) || sub.absentTeacherId,
@@ -685,7 +741,7 @@ export function getTeacherDayPeriods(
               periodIndex: i,
               classId,
               subject: slot.secondarySubject,
-              room: (slot.secondaryRoom || slot.room || '').trim() || 'غير محددة',
+              room: secondaryRoomResolved,
               substitutedFromTeacherId: sub.absentTeacherId,
               substitutedFromTeacherName:
                 teacherNameMap.get(sub.absentTeacherId) || sub.absentTeacherId,

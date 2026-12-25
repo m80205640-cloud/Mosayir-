@@ -282,7 +282,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
             </div>
             <div className="divide-y divide-rose-500/20 border border-rose-500/40 rounded-xl overflow-hidden">
               {record.teacherAbsences.map((ta, idx) => {
-                const subjMeta = getSubjectVisualMeta(ta.subject);
+                const subjMeta = getSubjectVisualMeta(ta.subject, ta.teacherName);
                 return (
                 <div key={ta.id} className="p-3.5 space-y-3 bg-rose-950/30">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -444,7 +444,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
           <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden max-h-[300px] overflow-y-auto">
             {presentScheduledTeachers.map((teacher) => {
               const periods = teacherPeriodsMap.get(teacher.id) || [];
-              const subjMeta = getSubjectVisualMeta(teacher.subject);
+              const subjMeta = getSubjectVisualMeta(teacher.subject, teacher.name);
               return (
                 <div
                   key={teacher.id}
@@ -548,7 +548,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
               <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden max-h-[240px] overflow-y-auto">
                 {filteredAllTeachers.map((t) => {
                   const absent = absentTeacherMap.has(t.id);
-                  const subjMeta = getSubjectVisualMeta(t.subject);
+                  const subjMeta = getSubjectVisualMeta(t.subject, t.name);
                   return (
                     <div
                       key={t.id}

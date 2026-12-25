@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>نموذج الزجاج السائل — تجربة تصميم منفصلة</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #f8fafc;
+        --ink-muted: rgba(226, 232, 240, 0.78);
+        --ink-subtle: rgba(203, 213, 225, 0.62);
+        --glass-bg: rgba(255, 255, 255, 0.085);
+        --glass-bg-strong: rgba(15, 23, 42, 0.42);
+        --glass-rim: rgba(255, 255, 255, 0.28);
+        --glass-rim-soft: rgba(255, 255, 255, 0.14);
+        --accent: #7dd3fc;
+        --accent-deep: #0ea5e9;
+        --ok: #34d399;
+        --warn: #fb7185;
+        --blur: 20px;
+        --sat: 165%;
+        --refract-filter: url(#liquid-refract);
+        --mx: 50%;
+        --my: 20%;
+      }
+
+      [data-mode="lite"] {
+        --refract-filter: none;
+        --blur: 14px;
+        --sat: 135%;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        background: #070b14;
+        overflow-x: hidden;
+      }
+
+      h1,
+      h2,
+      h3,
+      .display-font {
+        font-family: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+      }
+
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Layered optical wallpaper canvas */
+      .wallpaper {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        transition: opacity 0.45s ease;
+        background:
+          radial-gradient(60vmax 48vmax at 18% 12%, rgba(56, 189, 248, 0.42), transparent 62%),
+          radial-gradient(52vmax 46vmax at 82% 18%, rgba(16, 185, 129, 0.32), transparent 60%),
+          radial-gradient(48vmax 44vmax at 72% 86%, rgba(59, 130, 246, 0.36), transparent 62%),
+          radial-gradient(42vmax 36vmax at 16% 78%, rgba(251, 191, 36, 0.2), transparent 60%),
+          linear-gradient(155deg, #06111f 0%, #0a1b2e 48%, #050a14 100%);
+      }
+
+      body[data-wall="ocean"] .wallpaper {
+        background:
+          radial-gradient(55vmax 45vmax at 22% 16%, rgba(45, 212, 191, 0.46), transparent 62%),
+          radial-gradient(50vmax 44vmax at 78% 22%, rgba(251, 191, 36, 0.28), transparent 58%),
+          radial-gradient(52vmax 48vmax at 64% 84%, rgba(14, 165, 233, 0.38), transparent 60%),
+          linear-gradient(160deg, #04191e 0%, #082f39 46%, #06121b 100%);
+      }
+
+      body[data-wall="dusk"] .wallpaper {
+        background:
+          radial-gradient(54vmax 44vmax at 20% 18%, rgba(251, 146, 60, 0.42), transparent 60%),
+          radial-gradient(48vmax 42vmax at 82% 20%, rgba(244, 63, 94, 0.34), transparent 58%),
+          radial-gradient(52vmax 46vmax at 52% 86%, rgba(56, 189, 248, 0.34), transparent 60%),
+          linear-gradient(160deg, #1a0f18 0%, #24162b 48%, #0b0d17 100%);
+      }
+
+      /* Subtle architectural curved lines behind glass so refraction is visibly unmistakable */
+      .bg-ribbons {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        opacity: 0.46;
+      }
+
+      .bg-ribbons svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      /* Core Liquid Glass Surface */
+      .lg-surface {
+        position: relative;
+        background: linear-gradient(
+          145deg,
+          rgba(255, 255, 255, 0.16) 0%,
+          rgba(255, 255, 255, 0.05) 45%,
+          rgba(255, 255, 255, 0.09) 100%
+        );
+        -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+        backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+        border: 1px solid var(--glass-rim-soft);
+        box-shadow:
+          0 20px 44px -18px rgba(0, 0, 0, 0.62),
+          inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+          inset 0 -1px 0.5px rgba(125, 211, 252, 0.18),
+          inset 1px 0 0 rgba(255, 255, 255, 0.16),
+          inset -1px 0 0 rgba(251, 191, 36, 0.12);
+        overflow: hidden;
+        transition:
+          transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 180ms ease;
+      }
+
+      /* Subtle optical rim refraction shimmer layer */
+      .lg-surface::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          260px circle at var(--mx) var(--my),
+          rgba(255, 255, 255, 0.2),
+          transparent 62%
+        );
+        opacity: 0.72;
+        transition: opacity 220ms ease;
+      }
+
+      /* Top curved glass meniscus highlight */
+      .lg-surface::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        padding: 1px;
+        background: linear-gradient(
+          150deg,
+          rgba(255, 255, 255, 0.55) 0%,
+          rgba(125, 211, 252, 0.22) 32%,
+          rgba(255, 255, 255, 0.04) 55%,
+          rgba(251, 191, 36, 0.18) 84%,
+          rgba(255, 255, 255, 0.34) 100%
+        );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+      }
+
+      /* Heavy optical mode applies SVG displacement inside dedicated refractive layer */
+      .lg-refract-chip {
+        -webkit-backdrop-filter: blur(8px) saturate(185%);
+        backdrop-filter: blur(8px) saturate(185%);
+        filter: var(--refract-filter);
+      }
+
+      /* App layout */
+      .shell {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 14px 16px 118px;
+      }
+
+      /* Top bar: strict 3-zone single row */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 56px;
+        padding: 8px 18px;
+        border-radius: 999px;
+        position: sticky;
+        top: 12px;
+        z-index: 30;
+      }
+
+      .brand {
+        font-weight: 800;
+        font-size: 16px;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+        flex-shrink: 0;
+        color: #fff;
+        text-decoration: none;
+      }
+
+      .topnav {
+        display: none;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .topnav a {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ink-muted);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 6px 2px;
+        border-bottom: 1.5px solid transparent;
+        transition: color 160ms ease, border-color 160ms ease;
+      }
+
+      .topnav a:hover {
+        color: #fff;
+        border-bottom-color: rgba(125, 211, 252, 0.7);
+      }
+
+      @media (min-width: 820px) {
+        .topnav {
+          display: flex;
+        }
+      }
+
+      .btn {
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.34);
+        background: linear-gradient(180deg, rgba(125, 211, 252, 0.32), rgba(14, 165, 233, 0.24));
+        color: #fff;
+        font: 700 13px/1 "IBM Plex Sans Arabic", system-ui, sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.55),
+          0 10px 24px -10px rgba(14, 165, 233, 0.65);
+        transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background 150ms ease;
+      }
+
+      .btn:hover {
+        background: linear-gradient(180deg, rgba(125, 211, 252, 0.42), rgba(14, 165, 233, 0.34));
+      }
+
+      .btn:active {
+        transform: scale(0.96);
+      }
+
+      .btn:focus-visible,
+      button:focus-visible,
+      a:focus-visible {
+        outline: 2px solid #7dd3fc;
+        outline-offset: 2px;
+      }
+
+      /* Intro / Notice row */
+      .intro {
+        margin-top: 22px;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+        align-items: stretch;
+      }
+
+      @media (min-width: 920px) {
+        .intro {
+          grid-template-columns: 1.25fr 0.75fr;
+        }
+      }
+
+      .hero-card {
+        border-radius: 28px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+      }
+
+      .kicker {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--ink-muted);
+        margin: 0 0 8px;
+      }
+
+      .hero-title {
+        margin: 0;
+        font-size: clamp(1.55rem, 2.8vw, 2.3rem);
+        font-weight: 800;
+        line-height: 1.32;
+        text-wrap: balance;
+      }
+
+      .hero-desc {
+        margin: 10px 0 0;
+        font-size: 14.5px;
+        line-height: 1.7;
+        color: var(--ink-muted);
+        max-width: 58ch;
+      }
+
+      .meta-line {
+        font-size: 12.5px;
+        color: var(--ink-subtle);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .controls-card {
+        border-radius: 28px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .control-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: #f1f5f9;
+        margin-bottom: 8px;
+      }
+
+      .segmented {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        padding: 5px;
+        border-radius: 16px;
+        background: rgba(2, 6, 23, 0.36);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .segmented.two {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .seg-btn {
+        min-height: 44px;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--ink-muted);
+        font: 600 12.5px/1.2 "IBM Plex Sans Arabic", system-ui, sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+        padding: 0 8px;
+        transition:
+          background 170ms ease,
+          color 170ms ease,
+          transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .seg-btn[aria-pressed="true"] {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.12));
+        color: #fff;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.45),
+          0 6px 14px -8px rgba(0, 0, 0, 0.6);
+      }
+
+      .seg-btn:active {
+        transform: scale(0.97);
+      }
+
+      /* Period sliding capsule */
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 26px 0 12px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+      }
+
+      .period-bar {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        padding: 6px;
+        border-radius: 999px;
+        --idx: 1;
+      }
+
+      .period-pill {
+        position: absolute;
+        top: 6px;
+        bottom: 6px;
+        right: 6px;
+        width: calc((100% - 12px) / 8);
+        border-radius: 999px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(125, 211, 252, 0.24));
+        border: 1px solid rgba(255, 255, 255, 0.42);
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.65),
+          0 8px 20px -8px rgba(14, 165, 233, 0.55);
+        transform: translateX(calc(var(--idx) * -100%));
+        transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .period-btn {
+        position: relative;
+        z-index: 1;
+        min-height: 44px;
+        border: 0;
+        background: transparent;
+        color: var(--ink-muted);
+        font: 700 13px/1 "IBM Plex Sans Arabic", system-ui, sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+        border-radius: 999px;
+        transition: color 180ms ease;
+      }
+
+      .period-btn[aria-selected="true"] {
+        color: #fff;
+      }
+
+      /* Sample rooms grid */
+      .rooms-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        margin-top: 14px;
+      }
+
+      @media (min-width: 720px) {
+        .rooms-grid {
+          grid-template-columns: repeat(3, 1fr);
+        }
+      }
+
+      .room-card {
+        border-radius: 24px;
+        padding: 18px;
+        text-align: right;
+        cursor: pointer;
+        color: #fff;
+        font-family: inherit;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 126px;
+      }
+
+      .room-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 255, 255, 0.36);
+      }
+
+      .room-card:active {
+        transform: scale(0.985);
+      }
+
+      .room-card.hot {
+        box-shadow:
+          0 20px 44px -18px rgba(244, 63, 94, 0.55),
+          inset 0 1px 0.5px rgba(255, 200, 210, 0.45),
+          inset 0 0 28px rgba(244, 63, 94, 0.14);
+        border-color: rgba(251, 113, 133, 0.48);
+      }
+
+      .room-card.done {
+        box-shadow:
+          0 20px 44px -18px rgba(16, 185, 129, 0.42),
+          inset 0 1px 0.5px rgba(167, 243, 208, 0.42),
+          inset 0 0 24px rgba(16, 185, 129, 0.11);
+        border-color: rgba(52, 211, 153, 0.42);
+      }
+
+      .room-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+      }
+
+      .room-name {
+        font-family: "Cairo", sans-serif;
+        font-size: 18px;
+        font-weight: 800;
+        color: #fff;
+        white-space: nowrap;
+      }
+
+      .room-state {
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .room-state.hot {
+        color: #fda4af;
+      }
+
+      .room-state.done {
+        color: #6ee7b7;
+      }
+
+      .room-state.open {
+        color: var(--ink-muted);
+      }
+
+      .room-class {
+        font-size: 15px;
+        font-weight: 700;
+        color: #e0f2fe;
+      }
+
+      .room-meta {
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        margin-top: auto;
+      }
+
+      /* Draggable Liquid Glass Droplet Lens */
+      .lens {
+        position: fixed;
+        top: 190px;
+        left: 24px;
+        width: 132px;
+        height: 132px;
+        border-radius: 50%;
+        z-index: 40;
+        cursor: grab;
+        touch-action: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 12px;
+        user-select: none;
+        background: radial-gradient(
+          circle at 32% 28%,
+          rgba(255, 255, 255, 0.28) 0%,
+          rgba(255, 255, 255, 0.06) 52%,
+          rgba(125, 211, 252, 0.14) 100%
+        );
+        -webkit-backdrop-filter: blur(2.5px) saturate(190%) brightness(1.12);
+        backdrop-filter: blur(2.5px) saturate(190%) brightness(1.12);
+        border: 1.5px solid rgba(255, 255, 255, 0.55);
+        box-shadow:
+          0 24px 48px -14px rgba(0, 0, 0, 0.68),
+          inset 0 2px 10px rgba(255, 255, 255, 0.58),
+          inset 0 -8px 18px rgba(14, 165, 233, 0.34),
+          inset 6px 0 12px rgba(251, 191, 36, 0.16),
+          inset -6px 0 14px rgba(56, 189, 248, 0.24);
+      }
+
+      .lens:active {
+        cursor: grabbing;
+      }
+
+      .lens span {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #fff;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+        line-height: 1.4;
+      }
+
+      .lens small {
+        font-size: 10.5px;
+        color: rgba(241, 245, 249, 0.85);
+        margin-top: 2px;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+      }
+
+      /* Floating Bottom Liquid Glass Dock */
+      .dock-wrap {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: max(14px, env(safe-area-inset-bottom));
+        z-index: 35;
+        display: flex;
+        justify-content: center;
+        padding: 0 16px;
+        pointer-events: none;
+      }
+
+      .dock {
+        pointer-events: auto;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        padding: 7px;
+        border-radius: 999px;
+        width: min(440px, 100%);
+      }
+
+      .dock-btn {
+        min-height: 48px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink-muted);
+        font: 700 12.5px/1 "IBM Plex Sans Arabic", system-ui, sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+        padding: 0 10px;
+        transition:
+          background 180ms ease,
+          color 180ms ease,
+          transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .dock-btn:hover {
+        color: #fff;
+        transform: translateY(-2px) scale(1.03);
+      }
+
+      .dock-btn[aria-current="page"] {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(125, 211, 252, 0.22));
+        color: #fff;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.55),
+          0 8px 18px -8px rgba(14, 165, 233, 0.55);
+      }
+
+      /* Interactive Sheet Modal */
+      .sheet-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        background: rgba(2, 6, 23, 0.52);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        display: none;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 0;
+      }
+
+      .sheet-backdrop.open {
+        display: flex;
+      }
+
+      @media (min-width: 640px) {
+        .sheet-backdrop {
+          align-items: center;
+          padding: 20px;
+        }
+      }
+
+      .sheet {
+        width: min(520px, 100%);
+        max-height: 82dvh;
+        border-radius: 28px 28px 0 0;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        transform: translateY(16px);
+        animation: sheetIn 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      @media (min-width: 640px) {
+        .sheet {
+          border-radius: 28px;
+        }
+      }
+
+      @keyframes sheetIn {
+        to {
+          transform: translateY(0);
+        }
+      }
+
+      .sheet-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      }
+
+      .sheet-head h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+      }
+
+      .sheet-head p {
+        margin: 3px 0 0;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+      }
+
+      .close-btn {
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        font-size: 18px;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .student-list {
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .student-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 58px;
+        padding: 10px 4px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .student-row:last-child {
+        border-bottom: 0;
+      }
+
+      .student-name {
+        font-size: 14.5px;
+        font-weight: 600;
+      }
+
+      .toggle-btn {
+        min-height: 40px;
+        min-width: 82px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.1);
+        color: #f8fafc;
+        font: 700 12.5px/1 "IBM Plex Sans Arabic", system-ui, sans-serif;
+        cursor: pointer;
+        transition: background 150ms ease, transform 140ms ease, border-color 150ms ease;
+      }
+
+      .toggle-btn.absent {
+        background: rgba(244, 63, 94, 0.32);
+        border-color: rgba(251, 113, 133, 0.72);
+        color: #ffe4e6;
+      }
+
+      .toggle-btn:active {
+        transform: scale(0.95);
+      }
+
+      .footer-note {
+        margin-top: 28px;
+        padding-top: 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 12.5px;
+        color: var(--ink-subtle);
+        text-align: center;
+      }
+
+      /* Reduced motion respect */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body data-wall="aurora" data-mode="full">
+    <!-- Hidden SVG Optical Refraction Filter (used only in Full Optical mode on supported browsers) -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <filter id="liquid-refract" x="-15%" y="-15%" width="130%" height="130%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.012 0.018"
+            numOctaves="2"
+            seed="7"
+            result="noise"
+          />
+          <feGaussianBlur in="noise" stdDeviation="2.5" result="softNoise" />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="softNoise"
+            scale="16"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+    </svg>
+
+    <div class="wallpaper" aria-hidden="true"></div>
+    <div class="bg-ribbons" aria-hidden="true">
+      <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="rib1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
+            <stop offset="100%" stop-color="rgba(125,211,252,0.02)" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M-120,210 C220,40 480,460 880,260 C1160,120 1320,240 1560,90"
+          fill="none"
+          stroke="url(#rib1)"
+          stroke-width="64"
+          stroke-linecap="round"
+        />
+        <path
+          d="M-100,660 C280,520 580,820 980,560 C1220,400 1360,480 1580,360"
+          fill="none"
+          stroke="url(#rib1)"
+          stroke-width="44"
+          stroke-linecap="round"
+        />
+        <circle cx="240" cy="460" r="110" fill="rgba(56,189,248,0.12)" />
+        <circle cx="1180" cy="610" r="145" fill="rgba(52,211,153,0.1)" />
+      </svg>
+    </div>
+
+    <!-- Draggable Liquid Glass Droplet -->
+    <div id="lens" class="lens lg-refract-chip" role="note" aria-label="عدسة زجاجية قابلة للسحب">
+      <span>عدسة زجاجية</span>
+      <small>اسحبني فوق البطاقات</small>
+    </div>
+
+    <div class="shell">
+      <header class="topbar lg-surface">
+        <a href="#top" class="brand">الزجاج السائل</a>
+        <nav class="topnav" aria-label="أقسام النموذج">
+          <a href="#rooms">القاعات</a>
+          <a href="#controls">الإعدادات</a>
+          <a href="#lens-info">العدسة</a>
+        </nav>
+        <button id="openDemoSheetBtn" type="button" class="btn">معاينة نافذة</button>
+      </header>
+
+      <main id="top">
+        <section class="intro" id="controls">
+          <article class="hero-card lg-surface">
+            <div>
+              <p class="kicker">صفحة تجريبية منفصلة تمامًا · ليست تطبيقك الحقيقي</p>
+              <h1 class="hero-title">نموذج بصري لفكرة الزجاج السائل على الويب والهاتف</h1>
+              <p class="hero-desc">
+                هذه الصفحة محاكاة شكلية فقط تُظهر الحواف اللامعة، الشفافية العميقة، شريط الحصص المنزلق،
+                الكبسولة السفلية العائمة، وعدسة زجاجية قابلة للسحب — دون أي تعديل على تطبيقك أو صلاحياته أو مزامنته.
+              </p>
+            </div>
+            <div class="meta-line">
+              <span>بيانات وهمية للعرض</span>
+              <span aria-hidden="true">·</span>
+              <span>لا يتصل بقاعدة البيانات</span>
+              <span aria-hidden="true">·</span>
+              <span id="lens-info">يمكنك سحب العدسة الدائرية</span>
+            </div>
+          </article>
+
+          <aside class="controls-card lg-surface" aria-label="أدوات تجربة الزجاج">
+            <div>
+              <div class="control-label">جرّب الخلفية خلف الزجاج</div>
+              <div class="segmented" role="group" aria-label="اختيار الخلفية">
+                <button type="button" class="seg-btn" data-wall-btn="aurora" aria-pressed="true">
+                  ليل أزرق
+                </button>
+                <button type="button" class="seg-btn" data-wall-btn="ocean" aria-pressed="false">
+                  فيروزي
+                </button>
+                <button type="button" class="seg-btn" data-wall-btn="dusk" aria-pressed="false">
+                  شفق دافئ
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="control-label">كثافة التأثير (قارن بين النمطين)</div>
+              <div class="segmented two" role="group" aria-label="اختيار نمط الأداء">
+                <button type="button" class="seg-btn" data-mode-btn="full" aria-pressed="true">
+                  انكسار كامل
+                </button>
+                <button type="button" class="seg-btn" data-mode-btn="lite" aria-pressed="false">
+                  خفيف وسريع
+                </button>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <section id="rooms" aria-labelledby="rooms-heading">
+          <div class="section-head">
+            <h2 id="rooms-heading">مثال شكل القاعات والحصص</h2>
+            <span class="meta-line num" id="periodSummary">الحصة 2 · 09:00–10:00 · اضغط أي قاعة لتجربة النافذة</span>
+          </div>
+
+          <div class="period-bar lg-surface" id="periodBar" role="tablist" aria-label="اختيار الحصة">
+            <div class="period-pill" aria-hidden="true"></div>
+          </div>
+
+          <div class="rooms-grid" id="roomsGrid"></div>
+        </section>
+
+        <footer class="footer-note">
+          مثال تصميمي مستقل للمعاينة فقط — جميع الأسماء والقاعات وهمية ولم يُمسّ تطبيقك الحقيقي.
+        </footer>
+      </main>
+    </div>
+
+    <!-- Floating Liquid Glass Bottom Dock -->
+    <div class="dock-wrap">
+      <nav class="dock lg-surface" aria-label="التنقل التجريبي">
+        <button type="button" class="dock-btn" data-dock="rooms" aria-current="page">القاعات</button>
+        <button type="button" class="dock-btn" data-dock="followup">المتابعة</button>
+        <button type="button" class="dock-btn" data-dock="report">التقرير</button>
+        <button type="button" class="dock-btn" data-dock="preview">المعاينة</button>
+      </nav>
+    </div>
+
+    <!-- Interactive Liquid Glass Sheet -->
+    <div id="sheetBackdrop" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet lg-surface">
+        <div class="sheet-head">
+          <div>
+            <h3 id="sheetTitle">قاعة 01 — قسم 4م1</h3>
+            <p id="sheetSubtitle">مثال تفاعلي داخل نافذة زجاجية عائمة</p>
+          </div>
+          <button id="closeSheetBtn" type="button" class="close-btn" aria-label="إغلاق">×</button>
+        </div>
+        <div class="student-list" id="studentList"></div>
+      </div>
+    </div>
+
+    <script>
+      const PERIOD_TIMES = [
+        "08:00–09:00",
+        "09:00–10:00",
+        "10:00–11:00",
+        "11:00–12:00",
+        "13:30–14:30",
+        "14:30–15:30",
+        "15:30–16:30",
+        "16:30–17:30",
+      ];
+
+      const SAMPLE_ROOMS = [
+        { name: "قاعة 01", cls: "4م1", subject: "الرياضيات", teacher: "أ. بن علي", state: "hot", absent: 2 },
+        { name: "قاعة 02", cls: "3م2", subject: "اللغة العربية", teacher: "أ. منصوري", state: "done", absent: 0 },
+        { name: "مخبر 01", cls: "2م3", subject: "العلوم الطبيعية", teacher: "أ. سعيدي", state: "done", absent: 0 },
+        { name: "قاعة الرسم", cls: "1م1", subject: "الرسم (فوج 1)", teacher: "أ. جياح خولة", state: "open", absent: 0 },
+        { name: "قاعة الإعلام", cls: "1م1", subject: "الإعلام (فوج 2)", teacher: "أ. خميس وسام", state: "hot", absent: 1 },
+        { name: "قاعة 05", cls: "4م3", subject: "الفيزياء", teacher: "أ. بلقاسم", state: "open", absent: 0 },
+      ];
+
+      const SAMPLE_STUDENTS = [
+        { id: "s1", name: "أمير عبد الرحمن", absent: true },
+        { id: "s2", name: "مريم بن يوسف", absent: false },
+        { id: "s3", name: "ياسين بوزيد", absent: true },
+        { id: "s4", name: "سلمى قدوري", absent: false },
+        { id: "s5", name: "آدم لعموري", absent: false },
+      ];
+
+      let activePeriod = 1;
+      const periodBar = document.getElementById("periodBar");
+      const periodSummary = document.getElementById("periodSummary");
+      const roomsGrid = document.getElementById("roomsGrid");
+      const sheetBackdrop = document.getElementById("sheetBackdrop");
+      const sheetTitle = document.getElementById("sheetTitle");
+      const sheetSubtitle = document.getElementById("sheetSubtitle");
+      const studentList = document.getElementById("studentList");
+
+      // Build 8-period sliding bar
+      PERIOD_TIMES.forEach((time, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "period-btn num";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", String(idx === activePeriod));
+        btn.textContent = "ح" + (idx + 1);
+        btn.addEventListener("click", () => {
+          activePeriod = idx;
+          periodBar.style.setProperty("--idx", String(idx));
+          periodBar.querySelectorAll(".period-btn").forEach((b, i) => {
+            b.setAttribute("aria-selected", String(i === idx));
+          });
+          periodSummary.textContent =
+            "الحصة " + (idx + 1) + " · " + time + " · اضغط أي قاعة لتجربة النافذة";
+        });
+        periodBar.appendChild(btn);
+      });
+
+      function renderRooms() {
+        roomsGrid.innerHTML = "";
+        SAMPLE_ROOMS.forEach((room) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "room-card lg-surface " + room.state;
+          const stateText =
+            room.state === "hot"
+              ? "غياب (" + room.absent + ")"
+              : room.state === "done"
+                ? "تم التفقد"
+                : "بانتظار";
+
+          btn.innerHTML =
+            '<div class="room-top">' +
+            '<span class="room-name">' + room.name + "</span>" +
+            '<span class="room-state ' + room.state + ' num">' + stateText + "</span>" +
+            "</div>" +
+            '<div class="room-class num">قسم ' + room.cls + "</div>" +
+            '<div class="room-meta">' + room.subject + " · " + room.teacher + "</div>";
+
+          btn.addEventListener("click", () => openSheet(room));
+          roomsGrid.appendChild(btn);
+        });
+      }
+
+      function renderStudents() {
+        studentList.innerHTML = "";
+        SAMPLE_STUDENTS.forEach((st) => {
+          const row = document.createElement("div");
+          row.className = "student-row";
+          const name = document.createElement("span");
+          name.className = "student-name";
+          name.textContent = st.name;
+
+          const toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.className = "toggle-btn" + (st.absent ? " absent" : "");
+          toggle.textContent = st.absent ? "غائب" : "حاضر";
+          toggle.addEventListener("click", () => {
+            st.absent = !st.absent;
+            renderStudents();
+          });
+
+          row.append(name, toggle);
+          studentList.appendChild(row);
+        });
+      }
+
+      function openSheet(room) {
+        sheetTitle.textContent = room.name + " — قسم " + room.cls;
+        sheetSubtitle.textContent =
+          room.subject + " · " + room.teacher + " · مثال تفاعلي بدون حفظ حقيقي";
+        renderStudents();
+        sheetBackdrop.classList.add("open");
+      }
+
+      function closeSheet() {
+        sheetBackdrop.classList.remove("open");
+      }
+
+      document.getElementById("openDemoSheetBtn").addEventListener("click", () => {
+        openSheet(SAMPLE_ROOMS[0]);
+      });
+      document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
+      sheetBackdrop.addEventListener("click", (e) => {
+        if (e.target === sheetBackdrop) closeSheet();
+      });
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeSheet();
+      });
+
+      // Wallpaper & optical mode switches
+      document.querySelectorAll("[data-wall-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const wall = btn.getAttribute("data-wall-btn");
+          document.body.setAttribute("data-wall", wall);
+          document.querySelectorAll("[data-wall-btn]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+        });
+      });
+
+      document.querySelectorAll("[data-mode-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-mode-btn");
+          document.body.setAttribute("data-mode", mode);
+          document.querySelectorAll("[data-mode-btn]").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+        });
+      });
+
+      // Bottom dock active switch
+      document.querySelectorAll("[data-dock]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-dock]").forEach((b) => b.removeAttribute("aria-current"));
+          btn.setAttribute("aria-current", "page");
+          if (btn.getAttribute("data-dock") === "preview") {
+            openSheet(SAMPLE_ROOMS[0]);
+          }
+        });
+      });
+
+      // Pointer-following specular sheen on glass surfaces
+      window.addEventListener("pointermove", (e) => {
+        document.querySelectorAll(".lg-surface").forEach((el) => {
+          const r = el.getBoundingClientRect();
+          const x = ((e.clientX - r.left) / Math.max(1, r.width)) * 100;
+          const y = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
+          el.style.setProperty("--mx", x.toFixed(1) + "%");
+          el.style.setProperty("--my", y.toFixed(1) + "%");
+        });
+      });
+
+      // Draggable liquid glass lens (pointer + touch)
+      const lens = document.getElementById("lens");
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let origLeft = 24;
+      let origTop = 190;
+
+      // Place lens nicely on desktop right side / mobile top-left
+      if (window.innerWidth > 900) {
+        origLeft = Math.max(24, window.innerWidth - 178);
+        origTop = 120;
+        lens.style.left = origLeft + "px";
+        lens.style.top = origTop + "px";
+      }
+
+      lens.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        const r = lens.getBoundingClientRect();
+        origLeft = r.left;
+        origTop = r.top;
+        lens.setPointerCapture(e.pointerId);
+      });
+
+      lens.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const nextLeft = Math.min(
+          window.innerWidth - lens.offsetWidth - 8,
+          Math.max(8, origLeft + (e.clientX - startX))
+        );
+        const nextTop = Math.min(
+          window.innerHeight - lens.offsetHeight - 8,
+          Math.max(8, origTop + (e.clientY - startY))
+        );
+        lens.style.left = nextLeft + "px";
+        lens.style.top = nextTop + "px";
+      });
+
+      function endDrag() {
+        dragging = false;
+      }
+      lens.addEventListener("pointerup", endDrag);
+      lens.addEventListener("pointercancel", endDrag);
+
+      renderRooms();
+    </script>
+  </body>
+</html>

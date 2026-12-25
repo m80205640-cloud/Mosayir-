@@ -139,21 +139,74 @@ export const SUBJECT_PALETTE: SubjectVisualMeta[] = [
   },
 ];
 
-export function getSubjectVisualMeta(subject: string): SubjectVisualMeta {
-  const s = (subject || '').trim();
+function normalizeSubjectKey(raw: string): string {
+  return (raw || '')
+    .trim()
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
+export interface SpecialTeacherDefaults {
+  subjectLabel: string;
+  canonicalRoom: string;
+  iconKey: 'art' | 'cs';
+}
+
+export function getSpecialTeacherDefaults(teacherName?: string): SpecialTeacherDefaults | null {
+  const n = normalizeSubjectKey(teacherName || '');
+  if (!n) return null;
+  // جياح خولة — أستاذة الرسم وقاعتها قاعة الرسم
+  if (n.includes('جياح') && n.includes('خوله')) {
+    return {
+      subjectLabel: 'الرسم',
+      canonicalRoom: 'قاعة الرسم',
+      iconKey: 'art',
+    };
+  }
+  // خميس وسام — أستاذة الإعلام الآلي وقاعتها قاعة الاعلام
+  if (n.includes('خميس') && n.includes('وسام')) {
+    return {
+      subjectLabel: 'الإعلام الآلي',
+      canonicalRoom: 'قاعة الاعلام',
+      iconKey: 'cs',
+    };
+  }
+  return null;
+}
+
+export function getSubjectVisualMeta(
+  subject: string,
+  teacherName?: string
+): SubjectVisualMeta {
+  const s = normalizeSubjectKey(subject);
   if (s.includes('عربي')) return SUBJECT_PALETTE[0];
   if (s.includes('رياضي')) return SUBJECT_PALETTE[1];
   if (s.includes('فرنس')) return SUBJECT_PALETTE[2];
-  if (s.includes('نجليز') || s.includes('إنغل')) return SUBJECT_PALETTE[3];
+  if (s.includes('نجليز') || s.includes('نغل')) return SUBJECT_PALETTE[3];
   if (s.includes('تاريخ') || s.includes('جغرافي') || s.includes('اجتماع')) return SUBJECT_PALETTE[4];
   if (s.includes('علوم') || s.includes('طبيع')) return SUBJECT_PALETTE[5];
   if (s.includes('فيزيا') || s.includes('تكنولوج')) return SUBJECT_PALETTE[6];
-  if (s.includes('إسلام')) return SUBJECT_PALETTE[7];
-  if (s.includes('فني') || s.includes('رسم') || s.includes('تشكيلي')) return SUBJECT_PALETTE[8];
+  if (s.includes('اسلام')) return SUBJECT_PALETTE[7];
+  if (s.includes('فني') || s.includes('رسم') || s.includes('تشكيل')) return SUBJECT_PALETTE[8];
   if (s.includes('بدني') || s.includes('رياض')) return SUBJECT_PALETTE[9];
-  if (s.includes('إعلام') || s.includes('معلومات')) return SUBJECT_PALETTE[10];
+  if (
+    s.includes('اعلام') ||
+    s.includes('معلومات') ||
+    s.includes('حاسوب') ||
+    s.includes('كمبيوتر')
+  ) {
+    return SUBJECT_PALETTE[10];
+  }
   if (s.includes('مدني')) return SUBJECT_PALETTE[11];
   if (s.includes('موسيق')) return SUBJECT_PALETTE[12];
+
+  const special = getSpecialTeacherDefaults(teacherName);
+  if (special?.iconKey === 'art') return SUBJECT_PALETTE[8];
+  if (special?.iconKey === 'cs') return SUBJECT_PALETTE[10];
+
   return SUBJECT_PALETTE[13];
 }
 

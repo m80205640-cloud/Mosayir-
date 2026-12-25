@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
-  Download,
   ExternalLink,
   Laptop,
   Loader2,
@@ -31,8 +30,6 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [modalOpen, setModalOpen] = useState<boolean>(false);
   const [justInstalled, setJustInstalled] = useState<boolean>(false);
-  const [downloadingHtml, setDownloadingHtml] = useState<boolean>(false);
-  const [downloadNote, setDownloadNote] = useState<string | null>(null);
   const [fileProbeState, setFileProbeState] = useState<'idle' | 'checking' | 'online_ready' | 'offline'>('idle');
   const [redirectCountdown, setRedirectCountdown] = useState<number | null>(null);
   const [waitingInstallHook, setWaitingInstallHook] = useState<boolean>(false);
@@ -186,7 +183,6 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
     redirectCancelledRef.current = true;
     setRedirectCountdown(null);
     setModalOpen(false);
-    setDownloadNote(null);
     if (typeof window !== 'undefined' && isInstallRoute) {
       try {
         window.history.replaceState(window.history.state, '', '/');
@@ -206,37 +202,6 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
     if (ok) {
       setJustInstalled(true);
       setTimeout(() => dismissModal(), 1800);
-    }
-  };
-
-  const triggerStandaloneHtmlDownload = async () => {
-    const url = `${baseAppOrigin}/downloads/mosayir-alghiyabat.html`;
-    setDownloadingHtml(true);
-    setDownloadNote(null);
-    try {
-      const response = await fetch(url, { credentials: 'include', cache: 'no-store' });
-      if (!response.ok) {
-        throw new Error('HTTP_FAILED');
-      }
-      const blob = await response.blob();
-      if (blob.size < 50 * 1024) {
-        throw new Error('INVALID_HTML_FILE');
-      }
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = 'mosayir-alghiyabat.html';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 8000);
-      setDownloadNote(
-        'تم تنزيل ملف mosayir-alghiyabat.html. افتحه بالضغط المزدوج على الكمبيوتر ليثبّت التطبيق مباشرة.'
-      );
-    } catch {
-      setDownloadNote('تعذر تنزيل النسخة المستقلة حاليًا — يمكنك استخدام التثبيت الفوري من المتصفح.');
-    } finally {
-      setDownloadingHtml(false);
     }
   };
 
@@ -278,7 +243,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
                     تثبيت تطبيق مسيّر الغيابات
                   </h3>
                   <p className="text-xs font-semibold text-slate-400">
-                    يثبّت أيقونة على سطح المكتب أو الهاتف ويفتح كتطبيق مستقل
+                    يثبّت أيقونة على شاشة الهاتف ويفتح كتطبيق مستقل
                   </p>
                 </div>
               </div>
@@ -299,7 +264,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
                   التطبيق مثبّت وجاهز على جهازك ✓
                 </div>
                 <p className="text-xs font-semibold text-slate-300">
-                  يمكنك فتحه مباشرة من أيقونة «مسيّر الغياب» على سطح المكتب أو قائمة ابدأ.
+                  يمكنك فتحه مباشرة من أيقونة «مسيّر الغيابات» على شاشة هاتفك.
                 </p>
                 <button
                   type="button"
@@ -380,8 +345,8 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
                     onClick={handleDirectInstall}
                     className="w-full min-h-[50px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg transition-colors"
                   >
-                    <Laptop className="w-4 h-4 shrink-0" />
-                    <span>تثبيت فوري الآن على سطح المكتب / الشاشة</span>
+                    <Smartphone className="w-4 h-4 shrink-0" />
+                    <span>تثبيت فوري الآن على الشاشة</span>
                   </button>
                 )}
 
@@ -404,40 +369,13 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
                   </a>
                 )}
 
-                {!isFileProtocol && (
-                  <button
-                    type="button"
-                    disabled={downloadingHtml}
-                    onClick={triggerStandaloneHtmlDownload}
-                    className="w-full min-h-[46px] px-4 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-60 border border-sky-400/50 text-sky-200 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors"
-                  >
-                    {downloadingHtml ? (
-                      <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
-                    ) : (
-                      <Download className="w-4 h-4 shrink-0" />
-                    )}
-                    <span>
-                      {downloadingHtml
-                        ? 'جاري تنزيل ملف HTML...'
-                        : 'تنزيل نسخة الكمبيوتر المستقلة (HTML)'}
-                    </span>
-                  </button>
-                )}
-
-                {downloadNote && (
-                  <div className="rounded-xl bg-sky-950/50 border border-sky-500/40 p-3 text-xs font-bold text-sky-200 leading-relaxed">
-                    {downloadNote}
-                  </div>
-                )}
-
                 {!isFileProtocol && !isInstallable && !waitingInstallHook && !isIOS && !isInIframe && (
                   <div className="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs font-semibold text-slate-300 leading-relaxed space-y-1">
                     <div className="font-extrabold text-emerald-300">
-                      التثبيت السريع من متصفح Chrome / Edge:
+                      التثبيت السريع على شاشة الهاتف:
                     </div>
                     <p>
-                      اضغط على أيقونة التثبيت في شريط العنوان بالأعلى، أو افتح القائمة ⋮ ← التطبيقات ←
-                      «تثبيت هذا الموقع كتطبيق» (أو «إضافة إلى الشاشة الرئيسية» في الهاتف).
+                      افتح القائمة ⋮ في المتصفح ثم اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».
                     </p>
                   </div>
                 )}

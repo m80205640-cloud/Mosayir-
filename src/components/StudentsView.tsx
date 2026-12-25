@@ -155,6 +155,63 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     }
   };
 
+  const handleExportStudentsJsonOnly = async () => {
+    const classOrder = new Map(state.classes.map((c, idx) => [c, idx]));
+    const activeStudents = [...state.students]
+      .sort((a, b) => {
+        const ca = classOrder.get(a.classId) ?? 9999;
+        const cb = classOrder.get(b.classId) ?? 9999;
+        if (ca !== cb) return ca - cb;
+        return a.name.localeCompare(b.name, 'ar');
+      })
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        classId: s.classId,
+      }));
+
+    const classesSet = new Set<string>(state.classes);
+    for (const s of activeStudents) classesSet.add(s.classId);
+
+    const payload = {
+      classes: Array.from(classesSet),
+      students: activeStudents,
+    };
+
+    const jsonText = JSON.stringify(payload, null, 2);
+    const today = new Date().toISOString().slice(0, 10);
+    const fileName = `students-classes-${today}.json`;
+
+    try {
+      const file = new File([jsonText], fileName, { type: 'application/json;charset=utf-8' });
+      if (
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] }))
+      ) {
+        await navigator.share({
+          files: [file],
+          title: 'التلاميذ والأقسام JSON',
+        });
+        onNotify(`تم تصدير ${activeStudents.length} تلميذًا في ${payload.classes.length} قسمًا (JSON) ✓`, 'success');
+        return;
+      }
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return;
+    }
+
+    const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    onNotify(`تم تحميل ${fileName} (${activeStudents.length} تلميذًا · ${payload.classes.length} قسمًا) ✓`, 'success');
+  };
+
   return (
     <div className="space-y-4">
       {!canManageAdminEdits && !canManageRoomsAndSchedules && (
@@ -234,6 +291,16 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
             >
               <Download className="w-4 h-4" />
               <span>حفظ ملف نسخة (.txt عربي)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleExportStudentsJsonOnly()}
+              className="min-h-[42px] px-3.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap"
+              title="تحميل ملف JSON يحتوي فقط على أسماء التلاميذ وأقسامهم"
+            >
+              <Download className="w-4 h-4" />
+              <span>تصدير التلاميذ والأقسام (.json)</span>
             </button>
 
             <button

@@ -68,11 +68,12 @@ function triggerHaptic(ms = 12): void {
   }
 }
 
-const SubjectEmblem: React.FC<{ subject?: string; size?: 'sm' | 'lg' }> = ({
-  subject,
-  size = 'lg',
-}) => {
-  const visual = getSubjectVisualMeta(subject || '');
+const SubjectEmblem: React.FC<{
+  subject?: string;
+  teacherName?: string;
+  size?: 'sm' | 'lg';
+}> = ({ subject, teacherName, size = 'lg' }) => {
+  const visual = getSubjectVisualMeta(subject || '', teacherName);
   const dims = size === 'lg' ? 'w-14 h-14 sm:w-16 sm:h-16 rounded-2xl text-2xl sm:text-3xl' : 'w-10 h-10 rounded-xl text-lg sm:text-xl';
   return (
     <div
@@ -202,6 +203,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
   const [quickSearchOpen, setQuickSearchOpen] = useState<boolean>(false);
   const [quickSearchQuery, setQuickSearchQuery] = useState<string>('');
   const [teacherRoomAnimKey, setTeacherRoomAnimKey] = useState<number>(0);
+  const [teacherScheduleDrawerOpen, setTeacherScheduleDrawerOpen] = useState<boolean>(false);
   const lastTeacherInitKeyRef = useRef<string>('');
   const lastToggleSignalRef = useRef<number>(teacherRoomsToggleSignal);
   const autoAdvancedPeriodsRef = useRef<Set<string>>(new Set());
@@ -317,15 +319,25 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    if (!teacherDuty) {
+    if (teacherDuty) {
+      setTeacherScheduleDrawerOpen((prev) => {
+        const next = !prev;
+        if (next) onEnsureBackGuard?.('capture:teacher-rooms');
+        return next;
+      });
+    } else {
       setShowMobileDetail(false);
     }
-  }, [teacherRoomsToggleSignal, teacherDuty]);
+  }, [teacherRoomsToggleSignal, teacherDuty, onEnsureBackGuard]);
 
   // Register hardware/browser back handler for CaptureView overlays and mobile room view
   useEffect(() => {
     if (!registerBackHandler) return;
     registerBackHandler(() => {
+      if (teacherScheduleDrawerOpen) {
+        setTeacherScheduleDrawerOpen(false);
+        return true;
+      }
       if (ownerSheetRoom) {
         setOwnerSheetRoom(null);
         return true;
@@ -346,10 +358,12 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
       return false;
     });
     return () => registerBackHandler(null);
-  }, [registerBackHandler, ownerSheetRoom, quickSearchOpen, quickEditOpen, showMobileDetail]);
+  }, [registerBackHandler, teacherScheduleDrawerOpen, ownerSheetRoom, quickSearchOpen, quickEditOpen, showMobileDetail]);
 
   useEffect(() => {
-    if (ownerSheetRoom) {
+    if (teacherScheduleDrawerOpen) {
+      onEnsureBackGuard?.('capture:teacher-rooms');
+    } else if (ownerSheetRoom) {
       onEnsureBackGuard?.('capture:owner-sheet');
     } else if (quickSearchOpen) {
       onEnsureBackGuard?.('capture:search');
@@ -358,7 +372,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
     } else if (showMobileDetail) {
       onEnsureBackGuard?.('capture:detail');
     }
-  }, [ownerSheetRoom, quickSearchOpen, quickEditOpen, showMobileDetail, onEnsureBackGuard]);
+  }, [teacherScheduleDrawerOpen, ownerSheetRoom, quickSearchOpen, quickEditOpen, showMobileDetail, onEnsureBackGuard]);
 
   // Auto-open the live expected room immediately when teacher opens app (or owner enters preview)
   useEffect(() => {
@@ -955,7 +969,9 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
     const isMorningPeriod = periodIndex < 4;
     const subjectName =
       scheduledSession?.subject || activeSession?.subject || teacherDuty.teacher.subject;
-    const subjectVisual = getSubjectVisualMeta(subjectName);
+    const subjectVisual = getSubjectVisualMeta(subjectName, teacherDuty.teacher.name);
+    const isSplitGroupSession =
+      !!activeSession && 'kind' in activeSession && activeSession.kind === 'مزدوج';
     const gregorianDate = formatArabicDateLine(activeDate);
     const nowDate = new Date();
     const greetingText = nowDate.getHours() < 12 ? 'صباح الخير' : 'مساء الخير';
@@ -993,6 +1009,178 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
       scrollDetailToTop();
     };
 
+    const renderTeacherScheduleDrawer = () => {
+      if (!teacherScheduleDrawerOpen) return null;
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const orderedPeriods = [...teacherDuty.dayPeriods].sort(
+        (a, b) => a.periodIndex - b.periodIndex
+      );
+
+      return (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="قاعاتي اليوم"
+          onClick={() => setTeacherScheduleDrawerOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-md max-h-[82dvh] flex flex-col aurora-sheet rounded-t-[26px] sm:rounded-[26px] p-4 space-y-3 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden shrink-0" />
+            <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-white/10 shrink-0">
+              <div>
+                <h3 className="text-base font-extrabold text-white flex items-center gap-2">
+                  <DoorOpen className="w-4 h-4 text-sky-400 shrink-0" />
+                  <span>قاعاتي اليوم ({orderedPeriods.length})</span>
+                </h3>
+                <p className="text-[11px] font-semibold text-slate-300 mt-0.5">
+                  معاينة فقط — الحصص القادمة مقفلة ولا يُسمح بالتعديل حتى وقتها
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTeacherScheduleDrawerOpen(false)}
+                aria-label="إغلاق"
+                className="min-h-[38px] min-w-[38px] rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-slate-200 flex items-center justify-center shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto space-y-2.5 pb-2">
+              {orderedPeriods.length === 0 ? (
+                <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-5 text-center text-xs font-bold text-slate-300">
+                  لا توجد حصص مبرمجة لك في جدول اليوم.
+                </div>
+              ) : (
+                orderedPeriods.map((dp, idx) => {
+                  const pInfo = PERIODS[dp.periodIndex];
+                  const startMin = pInfo?.startMinutes ?? 0;
+                  const endMin = pInfo?.endMinutes ?? 9999;
+                  const isLive =
+                    isViewingToday && nowMinutes >= startMin && nowMinutes <= endMin + 10;
+                  const isUpcoming = isViewingToday && nowMinutes < startMin;
+                  const isEnded = !isLive && !isUpcoming;
+                  const minsUntil = Math.max(1, startMin - nowMinutes);
+                  const isCurrentViewing =
+                    dp.periodIndex === periodIndex &&
+                    dp.classId === effectiveClassId &&
+                    teacherDuty.isWithinDuty;
+                  const vis = getSubjectVisualMeta(dp.subject, teacherDuty.teacher.name);
+
+                  const cardBody = (
+                    <>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1 text-right">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-sm font-extrabold text-white flex items-center gap-1.5">
+                              <MapPin
+                                className={`w-3.5 h-3.5 shrink-0 ${
+                                  isLive
+                                    ? 'text-emerald-300'
+                                    : isUpcoming
+                                      ? 'text-amber-300'
+                                      : 'text-slate-400'
+                                }`}
+                              />
+                              <span>{dp.room || 'غير محددة'}</span>
+                            </span>
+                            <span className="text-xs font-extrabold font-mono-num text-sky-300">
+                              قسم {dp.classId}
+                            </span>
+                          </div>
+                          <div className="text-[11px] font-bold text-slate-300 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="font-mono-num text-slate-200">
+                              ح{dp.periodIndex + 1} · {pInfo?.start}–{pInfo?.end}
+                            </span>
+                            <span className="opacity-45">·</span>
+                            <span>
+                              {vis.emoji} {dp.subject || vis.label}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 flex flex-col items-end gap-1">
+                          {isLive ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/50 text-[10px] font-extrabold text-emerald-200">
+                              <span>{isCurrentViewing ? 'مفتوحة الآن' : 'الآن (مباشر)'}</span>
+                            </span>
+                          ) : isUpcoming ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-400/40 text-[10px] font-extrabold text-amber-200">
+                              <Lock className="w-3 h-3 shrink-0" />
+                              <span>قادمة</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/[0.06] border border-white/10 text-[10px] font-bold text-slate-400">
+                              <span>منتهية</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {isUpcoming && (
+                        <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2 text-[11px] font-bold text-amber-200/90">
+                          <span className="flex items-center gap-1">
+                            <Lock className="w-3 h-3 shrink-0" />
+                            <span>للعرض فقط — تُفتح عند وقت الحصة</span>
+                          </span>
+                          <span className="font-mono-num text-amber-300">
+                            {formatMinutesRemaining(minsUntil)}
+                          </span>
+                        </div>
+                      )}
+                      {isEnded && (
+                        <div className="mt-1.5 text-[10px] font-semibold text-slate-400">
+                          انتهى وقت هذه الحصة (عرض فقط).
+                        </div>
+                      )}
+                    </>
+                  );
+
+                  if (isLive) {
+                    return (
+                      <button
+                        key={`${dp.periodIndex}-${dp.classId}-${dp.room}-${idx}`}
+                        type="button"
+                        onClick={() => {
+                          handleSwitchTeacherSession(dp);
+                          setTeacherScheduleDrawerOpen(false);
+                        }}
+                        className={`w-full text-right rounded-2xl border p-3.5 transition-colors ${
+                          isCurrentViewing
+                            ? 'bg-emerald-500/15 border-emerald-400/60'
+                            : 'bg-white/[0.07] hover:bg-white/[0.12] border-emerald-400/35'
+                        }`}
+                      >
+                        {cardBody}
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={`${dp.periodIndex}-${dp.classId}-${dp.room}-${idx}`}
+                      aria-disabled="true"
+                      className={`w-full rounded-2xl border p-3.5 select-none ${
+                        isUpcoming
+                          ? 'bg-white/[0.045] border-amber-400/25'
+                          : 'bg-white/[0.025] border-white/10 opacity-75'
+                      }`}
+                    >
+                      {cardBody}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
     const teacherWelcomeBanner = (
       <section
         className="teacher-room-enter relative overflow-hidden rounded-2xl border p-4 shadow-lg"
@@ -1003,7 +1191,11 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
       >
         <div className="relative flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <SubjectEmblem subject={subjectName} size="lg" />
+            <SubjectEmblem
+              subject={subjectName}
+              teacherName={teacherDuty.teacher.name}
+              size="lg"
+            />
             <div className="min-w-0 space-y-1">
               <div className="text-base sm:text-lg font-extrabold text-white flex flex-wrap items-center gap-2">
                 <span>
@@ -1019,7 +1211,9 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                   }}
                 >
                   <span>{subjectVisual.emoji}</span>
-                  <span>{teacherDuty.teacher.subject || subjectVisual.label}</span>
+                  <span>
+                    {teacherDuty.teacher.subject || subjectVisual.label}
+                  </span>
                 </span>
                 <span className="px-2.5 py-0.5 rounded-lg bg-slate-900/90 border border-slate-700 text-slate-200">
                   الدوام: {shiftLabel}
@@ -1028,6 +1222,21 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               </div>
             </div>
           </div>
+
+          {teacherDuty.dayPeriods.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(10);
+                setTeacherScheduleDrawerOpen(true);
+                onEnsureBackGuard?.('capture:teacher-rooms');
+              }}
+              className="min-h-[38px] px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-xs font-extrabold text-white flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <DoorOpen className="w-4 h-4 text-sky-300 shrink-0" />
+              <span>قاعاتي ({teacherDuty.dayPeriods.length})</span>
+            </button>
+          )}
         </div>
       </section>
     );
@@ -1036,6 +1245,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
       return (
         <div className="max-w-3xl mx-auto space-y-3.5 pb-6">
           {teacherWelcomeBanner}
+          {renderTeacherScheduleDrawer()}
 
           <section className="teacher-stagger-1 rounded-2xl bg-[#0f172a] border border-slate-800 p-5 sm:p-6 text-center space-y-4 shadow-xl">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center">
@@ -1104,78 +1314,91 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
       <div className="max-w-3xl mx-auto space-y-3.5 pb-6">
         {teacherDuty.hasClassesToday && effectiveClassId ? (
           <>
-            {/* Single Unified Teacher Welcome & Live Classroom Card */}
+            {/* Compact Teacher Live Classroom Card (essential info only) */}
             <section
               key={teacherRoomAnimKey}
-              className={`teacher-stagger-1 relative overflow-hidden rounded-2xl border p-4 sm:p-5 space-y-3.5 shadow-xl ${
+              className={`teacher-stagger-1 relative overflow-hidden rounded-2xl border p-3 sm:p-3.5 space-y-2 shadow-lg ${
                 isMorningPeriod
-                  ? 'bg-gradient-to-br from-sky-700/85 via-blue-900/95 to-emerald-950/90 border-sky-400/60 shadow-sky-950/50'
-                  : 'bg-gradient-to-br from-orange-600/80 via-amber-900/95 to-rose-950/90 border-amber-400/60 shadow-orange-950/50'
+                  ? 'bg-gradient-to-br from-sky-700/85 via-blue-900/95 to-emerald-950/90 border-sky-400/60 shadow-sky-950/40'
+                  : 'bg-gradient-to-br from-orange-600/80 via-amber-900/95 to-rose-950/90 border-amber-400/60 shadow-orange-950/40'
               }`}
             >
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/[0.08] via-transparent to-black/25" />
 
-              <div className="relative flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs font-bold">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-100/95">
-                  <Calendar className="w-3.5 h-3.5 shrink-0 opacity-90" />
-                  <span>{gregorianDate}</span>
-                </div>
-                <span
-                  className={`font-extrabold ${
-                    !canRecordStudentAbsences
-                      ? 'text-slate-200'
-                      : teacherDuty.isWithinDuty
-                        ? 'text-emerald-300'
-                        : 'text-rose-200'
-                  }`}
-                >
-                  {!canRecordStudentAbsences
-                    ? 'للمشاهدة فقط 🔒'
-                    : teacherDuty.isWithinDuty
-                      ? 'التسجيل مفتوح ✓'
-                      : `خارج الدوام (${teacherDuty.dutyWindowLabel}) 🔒`}
+              <div className="relative flex items-center justify-between gap-2 text-[11px] font-bold">
+                <span className="text-amber-200 font-extrabold truncate">
+                  أ. {teacherDuty.teacher.name}
                 </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span
+                    className={`font-extrabold whitespace-nowrap ${
+                      !canRecordStudentAbsences
+                        ? 'text-slate-200'
+                        : teacherDuty.isWithinDuty
+                          ? 'text-emerald-300'
+                          : 'text-rose-200'
+                    }`}
+                  >
+                    {!canRecordStudentAbsences
+                      ? 'مشاهدة فقط 🔒'
+                      : teacherDuty.isWithinDuty
+                        ? 'مفتوح ✓'
+                        : 'خارج الدوام 🔒'}
+                  </span>
+                  {teacherDuty.dayPeriods.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic(10);
+                        setTeacherScheduleDrawerOpen(true);
+                        onEnsureBackGuard?.('capture:teacher-rooms');
+                      }}
+                      className="min-h-[26px] px-2 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-[11px] font-extrabold text-white flex items-center gap-1 whitespace-nowrap"
+                    >
+                      <DoorOpen className="w-3 h-3 shrink-0" />
+                      <span>قاعاتي ({teacherDuty.dayPeriods.length})</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="relative flex items-start gap-3.5">
-                <SubjectEmblem subject={subjectName} size="lg" />
+              <div className="relative flex items-center gap-2.5">
+                <SubjectEmblem
+                  subject={subjectName}
+                  teacherName={teacherDuty.teacher.name}
+                  size="sm"
+                />
 
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="text-sm sm:text-base font-extrabold text-amber-200">
-                    {greetingText}، أ. {teacherDuty.teacher.name}
-                  </div>
-                  <h2 className="text-lg sm:text-xl font-extrabold text-white leading-tight flex flex-wrap items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-emerald-300 shrink-0" />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <h2 className="text-base sm:text-lg font-extrabold text-white leading-tight flex flex-wrap items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                     <span>{displayedRoom}</span>
-                    <span className="opacity-60">—</span>
+                    <span className="opacity-55">—</span>
                     <span className="font-mono-num">قسم {effectiveClassId}</span>
                   </h2>
-                  <div className="text-xs font-bold font-mono-num text-slate-100/90 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    <span className="font-sans">{subjectName || subjectVisual.label}</span>
-                    <span className="opacity-50 font-sans">·</span>
+                  <div className="text-[11px] font-bold font-mono-num text-slate-100/90 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                    <span className="font-sans">
+                      {subjectVisual.emoji} {subjectName || subjectVisual.label}
+                    </span>
+                    {isSplitGroupSession && (
+                      <>
+                        <span className="opacity-45 font-sans">·</span>
+                        <span className="font-sans text-amber-200">فوج مزدوج</span>
+                      </>
+                    )}
+                    <span className="opacity-45 font-sans">·</span>
                     <span>
                       ح{periodIndex + 1} ({currentPeriodInfo?.start}–{currentPeriodInfo?.end})
                     </span>
-                    <span className="opacity-50 font-sans">·</span>
-                    <span className="font-sans">
-                      {isMorningPeriod ? 'صباحي' : 'مسائي'}
-                    </span>
-                    <span className="opacity-50 font-sans">·</span>
+                    <span className="opacity-45 font-sans">·</span>
                     <span>{classStudents.length} تلميذ</span>
                   </div>
                 </div>
               </div>
 
-              {/* School Progress Bar */}
-              <div className="relative space-y-1.5 pt-1">
-                <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-white">
-                  <span>
-                    تم تسجيل <span className="font-mono-num">{checkedClassesCount}</span> من{' '}
-                    <span className="font-mono-num">{state.classes.length}</span> قسمًا
-                  </span>
-                  <span className="font-mono-num text-slate-100">{progressPercent}%</span>
-                </div>
-                <div className="w-full h-3 rounded-full bg-slate-950/75 overflow-hidden border border-white/15">
+              {/* Slim School Progress Bar */}
+              <div className="relative flex items-center gap-2 pt-0.5">
+                <div className="flex-1 h-2 rounded-full bg-slate-950/75 overflow-hidden border border-white/15">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${
                       isMorningPeriod
@@ -1185,18 +1408,147 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
+                <span className="text-[11px] font-extrabold font-mono-num text-white/95 whitespace-nowrap shrink-0">
+                  {checkedClassesCount}/{state.classes.length} · {progressPercent}%
+                </span>
               </div>
             </section>
 
-            {/* Concise Classroom Directive Alert (shown only when unjustified absentees exist) */}
-            {totalActivePinnedCount > 0 && (
-              <div className="teacher-room-enter rounded-2xl border bg-rose-50 dark:bg-gradient-to-l dark:from-rose-950/90 dark:via-[#251020] dark:to-amber-950/80 border-rose-300 dark:border-rose-400/60 px-3.5 py-2.5 shadow-sm flex items-center gap-2.5">
-                <DoorOpen className="w-5 h-5 text-rose-600 dark:text-rose-300 shrink-0" />
-                <p className="text-xs font-bold text-rose-950 dark:text-white leading-snug flex-1">
-                  يُرجى إخراج التلاميذ غير المبرّرين ({totalActivePinnedCount}) لمكتب مستشار التربية ولا يُقبل إلا من يحمل «ورقة الدخول».
-                </p>
+            {/* Bold Red Megaphone Directive Banner (corrected Arabic spelling) */}
+            <div
+              role="note"
+              className="teacher-room-enter relative overflow-hidden rounded-[22px] border-[2px] border-[#ff5959] bg-[radial-gradient(circle_at_16%_42%,#f21d1d_0%,#bd0b0b_52%,#6d0303_100%)] px-3 py-3 sm:px-5 sm:py-3.5 shadow-[0_0_22px_-4px_rgba(239,68,68,0.65),inset_0_1px_0_rgba(255,255,255,0.28)]"
+            >
+              {/* Glossy top sheen */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/15 to-transparent" />
+              {/* Subtle red starburst lines */}
+              <div className="pointer-events-none absolute -bottom-6 -left-6 w-28 h-28 rounded-full bg-[#ff4d4d]/25 blur-xl" />
+              <div className="pointer-events-none absolute -top-6 -right-6 w-24 h-24 rounded-full bg-[#ffcb2e]/15 blur-xl" />
+
+              {/* Decorative yellow exclamation mark on right edge */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 44"
+                className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-3 sm:w-4 h-7 sm:h-9 opacity-90 drop-shadow-[0_2px_3px_rgba(0,0,0,0.6)]"
+              >
+                <path
+                  d="M15.5 3 L12.5 27 L8.5 26.5 L9.5 2.5 Z"
+                  fill="#ffe824"
+                  transform="rotate(14 12 15)"
+                />
+                <circle cx="9.2" cy="36.5" r="3.6" fill="#ffe824" />
+              </svg>
+
+              {/* Row with megaphone on the left pointing toward the Arabic text */}
+              <div className="relative flex flex-row-reverse items-center gap-2 sm:gap-3.5 pl-1 pr-3 sm:pr-5">
+                {/* Megaphone SVG illustration (left side) */}
+                <div className="shrink-0 w-[62px] sm:w-[84px] flex items-center justify-center">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 110 92"
+                    className="w-full h-auto drop-shadow-[0_4px_10px_rgba(0,0,0,0.55)]"
+                  >
+                    {/* Yellow sound rays */}
+                    <path d="M84 22 L101 11 L104 17 L87 27 Z" fill="#ffe824" />
+                    <path d="M88 38 L107 37 L107 44 L88 45 Z" fill="#ffe824" />
+                    <path d="M83 54 L100 66 L96 72 L79 60 Z" fill="#ffe824" />
+                    {/* Back red cap */}
+                    <path
+                      d="M12 43 C9 46 9 54 14 58 L22 61 L26 42 Z"
+                      fill="#d91616"
+                      stroke="#1a0909"
+                      strokeWidth="3.5"
+                      strokeLinejoin="round"
+                    />
+                    {/* Red handle */}
+                    <path
+                      d="M36 58 L46 61 L51 82 C51 85 48 87 44 87 L36 86 C33 85 32 82 32 79 Z"
+                      fill="#e51d1d"
+                      stroke="#1a0909"
+                      strokeWidth="3.5"
+                      strokeLinejoin="round"
+                    />
+                    <path d="M38 62 L44 63 L47 81 L42 81 Z" fill="#ff6652" opacity="0.55" />
+                    {/* Main white/slate megaphone cone */}
+                    <path
+                      d="M22 44 L73 14 L82 65 L24 58 Z"
+                      fill="url(#megaHornGrad)"
+                      stroke="#1a0909"
+                      strokeWidth="3.5"
+                      strokeLinejoin="round"
+                    />
+                    {/* Front ellipse rim */}
+                    <ellipse
+                      cx="77.5"
+                      cy="39.5"
+                      rx="10"
+                      ry="26"
+                      transform="rotate(-9 77.5 39.5)"
+                      fill="#c9d6f2"
+                      stroke="#1a0909"
+                      strokeWidth="3.5"
+                    />
+                    {/* Inner red cavity */}
+                    <ellipse
+                      cx="77.5"
+                      cy="39.5"
+                      rx="6.2"
+                      ry="19.5"
+                      transform="rotate(-9 77.5 39.5)"
+                      fill="#b80909"
+                    />
+                    {/* Center red cone tip */}
+                    <ellipse
+                      cx="76"
+                      cy="40"
+                      rx="4.5"
+                      ry="7.5"
+                      transform="rotate(-9 76 40)"
+                      fill="#ff3b3b"
+                      stroke="#1a0909"
+                      strokeWidth="2.5"
+                    />
+                    {/* Red front ring highlight */}
+                    <path
+                      d="M22 44 L34 37 L37 59.5 L24 58 Z"
+                      fill="#e51d1d"
+                      stroke="#1a0909"
+                      strokeWidth="3"
+                      strokeLinejoin="round"
+                    />
+                    {/* Gloss highlight */}
+                    <path
+                      d="M39 39 L67 22 L69 27 L41 44 Z"
+                      fill="#ffffff"
+                      opacity="0.85"
+                    />
+                    <defs>
+                      <linearGradient id="megaHornGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#ffffff" />
+                        <stop offset="55%" stopColor="#dbe7ff" />
+                        <stop offset="100%" stopColor="#8da5d6" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                </div>
+
+                {/* Arabic announcement text */}
+                <div className="flex-1 min-w-0 text-center space-y-1">
+                  <p className="text-[14px] sm:text-[18px] font-black leading-snug text-[#ffe824] [text-shadow:0_2px_0_#380202,0_3px_8px_rgba(0,0,0,0.75)]">
+                    يُرجى إخراج التلاميذ الغائبين
+                    {totalActivePinnedCount > 0 ? ` (${totalActivePinnedCount})` : ''} من القاعة
+                  </p>
+
+                  {/* Curved yellow accent line */}
+                  <div className="mx-auto w-[88%] h-[3px] rounded-full bg-gradient-to-r from-transparent via-[#ffe824] to-transparent shadow-[0_0_8px_rgba(255,232,36,0.75)]" />
+
+                  <p className="text-[12.5px] sm:text-[15.5px] font-extrabold leading-relaxed text-white [text-shadow:0_2px_0_#380202,0_3px_6px_rgba(0,0,0,0.7)]">
+                    إلى مكتب المستشار، ولا يُسمح بالدخول إلا لمن يملك{' '}
+                    <span className="text-[#ffe824] font-black">«ورقة الدخول»</span>
+                  </p>
+                </div>
               </div>
-            )}
+            </div>
 
             {/* Today's Absence Summary per Period + Counter + Carry-Over Button */}
             <section className="teacher-stagger-1 rounded-2xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 p-3.5 space-y-3 shadow-sm dark:shadow-lg">
@@ -1545,7 +1897,11 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
         ) : (
           <div className="teacher-room-enter rounded-2xl bg-[#0f172a] border border-slate-800 p-6 text-center space-y-3">
             <div className="flex justify-center">
-              <SubjectEmblem subject={teacherDuty.teacher.subject} size="lg" />
+              <SubjectEmblem
+                subject={teacherDuty.teacher.subject}
+                teacherName={teacherDuty.teacher.name}
+                size="lg"
+              />
             </div>
             <h2 className="text-base sm:text-lg font-extrabold text-white">
               لا توجد حصص مبرمجة لك اليوم
@@ -1558,6 +1914,7 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
             </p>
           </div>
         )}
+        {renderTeacherScheduleDrawer()}
       </div>
     );
   }
@@ -1575,7 +1932,16 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
     for (const r of visibleRooms) {
       if (r.includes('مخبر')) {
         labs.push(r);
-      } else if (r.includes('ورشة') || r.includes('ورش') || r.includes('إعلام') || r.includes('اعلام')) {
+      } else if (
+        r.includes('ورشة') ||
+        r.includes('ورش') ||
+        r.includes('إعلام') ||
+        r.includes('اعلام') ||
+        r.includes('رسم') ||
+        r.includes('تشكيل') ||
+        r.includes('تشكيلي') ||
+        r.includes('معلومات')
+      ) {
         workshops.push(r);
       } else {
         regular.push(r);
@@ -1916,6 +2282,25 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                                   </span>
                                 ) : null}
 
+                                {(room.includes('رسم') ||
+                                  room.includes('تشكيل') ||
+                                  room.includes('إعلام') ||
+                                  room.includes('اعلام') ||
+                                  room.includes('معلومات')) && (
+                                  <span
+                                    className="absolute top-[7px] left-[7px] z-10 text-[13px] leading-none"
+                                    title={sessions[0]?.subject || room}
+                                    aria-hidden="true"
+                                  >
+                                    {
+                                      getSubjectVisualMeta(
+                                        sessions[0]?.subject || room,
+                                        sessions[0]?.teacherName
+                                      ).emoji
+                                    }
+                                  </span>
+                                )}
+
                                 <span
                                   className={`text-[12px] sm:text-[13px] font-extrabold leading-tight truncate max-w-full ${roomLabelColor}`}
                                 >
@@ -1931,10 +2316,12 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
                                     <span
                                       className={`text-[20px] sm:text-[22px] font-extrabold tabular-nums leading-[1.2] tracking-tight truncate max-w-full ${classLabelColor}`}
                                     >
-                                      {sessions.map((s) => s.classId).join(' + ')}
+                                      {Array.from(new Set(sessions.map((s) => s.classId))).join(' + ')}
                                     </span>
                                     <span className="text-[11px] font-semibold text-slate-300 truncate max-w-full leading-tight">
-                                      أ. {sessions[0]?.teacherName}
+                                      {sessions.length > 1
+                                        ? sessions.map((s) => `أ. ${s.teacherName}`).join(' · ')
+                                        : `أ. ${sessions[0]?.teacherName}`}
                                     </span>
                                   </>
                                 )}
@@ -1950,21 +2337,57 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
 
               {unassignedClasses.length > 0 && (
                 <div className="aurora-glass rounded-[18px] p-3 space-y-2">
-                  <div className="text-xs font-bold text-amber-300">
-                    أقسام تدرس حاليًا بدون قاعة محددة ({unassignedClasses.length}):
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-xs font-bold text-amber-300">
+                      أقسام تدرس حاليًا بدون قاعة محددة ({unassignedClasses.length}):
+                    </span>
+                    {(isOwnerUser || canManageRoomsAndSchedules) && !isTeacherRestricted && (
+                      <span className="text-[11px] font-semibold text-slate-300">
+                        اضغط مطوّلًا لتحديد القاعة والأستاذ والمادة
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {unassignedClasses.map((s) => (
                       <button
                         key={s.classId}
                         type="button"
+                        onPointerDown={(e) => {
+                          if ((!isOwnerUser && !canManageRoomsAndSchedules) || isTeacherRestricted) {
+                            return;
+                          }
+                          longPressFiredRef.current = false;
+                          clearRoomLongPress();
+                          longPressStartRef.current = { x: e.clientX, y: e.clientY };
+                          longPressTimerRef.current = window.setTimeout(() => {
+                            longPressTimerRef.current = null;
+                            longPressFiredRef.current = true;
+                            triggerHaptic(30);
+                            setQuickEditClassId(s.classId);
+                            setQuickEditOpen(true);
+                            onEnsureBackGuard?.('capture:edit');
+                          }, 450);
+                        }}
+                        onPointerMove={handleRoomPointerMove}
+                        onPointerUp={clearRoomLongPress}
+                        onPointerCancel={clearRoomLongPress}
+                        onContextMenu={(e) => {
+                          if ((isOwnerUser || canManageRoomsAndSchedules) && !isTeacherRestricted) {
+                            e.preventDefault();
+                          }
+                        }}
                         onClick={() => {
+                          if (longPressFiredRef.current) {
+                            longPressFiredRef.current = false;
+                            return;
+                          }
                           setBrowseMode('classes');
                           onSelectClass(s.classId);
                           setLetterFilter('');
                           setShowMobileDetail(true);
                         }}
-                        className="min-h-[38px] px-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                        className="min-h-[38px] px-2.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs font-bold text-amber-200 hover:bg-amber-500/25 select-none touch-manipulation"
+                        style={{ WebkitTouchCallout: 'none' }}
                       >
                         {s.classId} ({s.subject})
                       </button>
@@ -2196,13 +2619,21 @@ export const CaptureView: React.FC<CaptureViewProps> = ({
               }`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <SubjectEmblem subject={activeSession.subject} size="sm" />
+                <SubjectEmblem
+                  subject={activeSession.subject}
+                  teacherName={activeSession.teacherName}
+                  size="sm"
+                />
                 <div className="min-w-0">
                   <div className="text-sm font-extrabold text-white truncate">
                     الأستاذ: {activeSession.teacherName}
                   </div>
                   <div className="text-xs font-semibold text-slate-400">
-                    {activeSession.subject} · الحصة ح{periodIndex + 1}
+                    {activeSession.subject}
+                    {'kind' in activeSession && activeSession.kind === 'مزدوج'
+                      ? ' · فوج مزدوج'
+                      : ''}{' '}
+                    · الحصة ح{periodIndex + 1}
                   </div>
                 </div>
               </div>
