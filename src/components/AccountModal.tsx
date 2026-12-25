@@ -687,7 +687,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                   {m.role !== 'admin' && (
                                     <span className="text-slate-400 font-mono-num">
                                       {' '}
-                                      · {enabledCount}/7 صلاحيات
+                                      · {enabledCount}/{MEMBER_PERMISSION_ITEMS.length} صلاحيات
                                     </span>
                                   )}
                                 </div>
@@ -965,11 +965,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                         manageNoticesAndYesterday: true,
                                         manageStudentsAndRoster: true,
                                         manageRoomsAndSchedules: true,
+                                        viewTeacherNotes: true,
                                       })
                                     }
                                     className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[11px] font-extrabold border border-emerald-500/50"
                                   >
-                                    كل الصلاحيات (7/7)
+                                    كل الصلاحيات (8/8)
                                   </button>
                                 </div>
 

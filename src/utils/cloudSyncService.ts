@@ -127,6 +127,7 @@ export interface MemberPermissions {
   manageNoticesAndYesterday: boolean;
   manageStudentsAndRoster: boolean;
   manageRoomsAndSchedules: boolean;
+  viewTeacherNotes: boolean;
 }
 
 export const MEMBER_PERMISSION_ITEMS: Array<{
@@ -169,6 +170,11 @@ export const MEMBER_PERMISSION_ITEMS: Array<{
     label: 'تعديل القاعات والجداول الأسبوعية',
     description: 'تغيير قاعات الأساتذة، تعديل الإسناد واستعمالات الزمن.',
   },
+  {
+    key: 'viewTeacherNotes',
+    label: 'رؤية والرد على ملاحظات الأساتذة',
+    description: 'السماح بمشاهدة رسائل الأساتذة والرد عليها أو إرسال ملاحظة لأستاذ معيّن.',
+  },
 ];
 
 export function getDefaultPermissionsForRole(
@@ -184,6 +190,7 @@ export function getDefaultPermissionsForRole(
       manageNoticesAndYesterday: true,
       manageStudentsAndRoster: true,
       manageRoomsAndSchedules: true,
+      viewTeacherNotes: true,
     };
   }
   if (role === 'staff_admin') {
@@ -195,6 +202,7 @@ export function getDefaultPermissionsForRole(
       manageNoticesAndYesterday: true,
       manageStudentsAndRoster: true,
       manageRoomsAndSchedules: false,
+      viewTeacherNotes: true,
     };
   }
   return {
@@ -205,6 +213,7 @@ export function getDefaultPermissionsForRole(
     manageNoticesAndYesterday: false,
     manageStudentsAndRoster: false,
     manageRoomsAndSchedules: false,
+    viewTeacherNotes: false,
   };
 }
 
@@ -222,6 +231,7 @@ export function resolveMemberPermissions(
       manageNoticesAndYesterday: false,
       manageStudentsAndRoster: false,
       manageRoomsAndSchedules: false,
+      viewTeacherNotes: false,
     };
   }
   const base = getDefaultPermissionsForRole(member.role);
@@ -234,6 +244,10 @@ export function resolveMemberPermissions(
     manageNoticesAndYesterday: !!member.permissions.manageNoticesAndYesterday,
     manageStudentsAndRoster: !!member.permissions.manageStudentsAndRoster,
     manageRoomsAndSchedules: !!member.permissions.manageRoomsAndSchedules,
+    viewTeacherNotes:
+      typeof member.permissions.viewTeacherNotes === 'boolean'
+        ? member.permissions.viewTeacherNotes
+        : member.role === 'admin' || member.role === 'staff_admin' || !!member.permissions.manageNoticesAndYesterday,
   };
 }
 

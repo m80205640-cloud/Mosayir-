@@ -194,6 +194,14 @@ service cloud.firestore {
       );
     }
 
+    function memCanViewTeacherNotes(m) {
+      return isApprovedMem(m) && (
+        (('permissions' in m.data) && ('viewTeacherNotes' in m.data.permissions))
+          ? m.data.permissions.viewTeacherNotes == true
+          : (isMemStaffAdmin(m) || memCanManageNotices(m))
+      );
+    }
+
     // Named compatibility wrappers (each executes at most 1 memberRes lookup when invoked directly)
     function isApprovedMember(schoolId) {
       return isApprovedMem(memberRes(schoolId));
@@ -454,7 +462,8 @@ service cloud.firestore {
           'manageStaffAbsences',
           'manageNoticesAndYesterday',
           'manageStudentsAndRoster',
-          'manageRoomsAndSchedules'
+          'manageRoomsAndSchedules',
+          'viewTeacherNotes'
         ]) &&
         p.recordStudentAbsences is bool &&
         p.bypassDutyLock is bool &&
@@ -462,7 +471,8 @@ service cloud.firestore {
         p.manageStaffAbsences is bool &&
         p.manageNoticesAndYesterday is bool &&
         p.manageStudentsAndRoster is bool &&
-        p.manageRoomsAndSchedules is bool;
+        p.manageRoomsAndSchedules is bool &&
+        (!('viewTeacherNotes' in p) || p.viewTeacherNotes is bool);
     }
 
     function isValidSchoolMember(data, schoolId, memberUid) {
@@ -1511,8 +1521,7 @@ service cloud.firestore {
           (
             isAdmin() ||
             isSchoolOwner(schoolId) ||
-            isMemStaffAdmin(memberRes(schoolId)) ||
-            memCanManageNotices(memberRes(schoolId)) ||
+            memCanViewTeacherNotes(memberRes(schoolId)) ||
             (resource != null && existing().authorUid == request.auth.uid) ||
             (resource != null && ('recipientUid' in existing()) && existing().recipientUid == request.auth.uid)
           );
@@ -1522,8 +1531,7 @@ service cloud.firestore {
           (
             isAdmin() ||
             isSchoolOwner(schoolId) ||
-            isMemStaffAdmin(memberRes(schoolId)) ||
-            memCanManageNotices(memberRes(schoolId)) ||
+            memCanViewTeacherNotes(memberRes(schoolId)) ||
             resource.data.authorUid == request.auth.uid ||
             (('recipientUid' in resource.data) && resource.data.recipientUid == request.auth.uid)
           );
@@ -1552,8 +1560,7 @@ service cloud.firestore {
               (
                 isAdmin() ||
                 isSchoolOwner(schoolId) ||
-                isMemStaffAdmin(memberRes(schoolId)) ||
-                memCanManageNotices(memberRes(schoolId))
+                memCanViewTeacherNotes(memberRes(schoolId))
               )
             )
           );
@@ -1581,8 +1588,7 @@ service cloud.firestore {
               (
                 isAdmin() ||
                 isSchoolOwner(schoolId) ||
-                isMemStaffAdmin(memberRes(schoolId)) ||
-                memCanManageNotices(memberRes(schoolId))
+                memCanViewTeacherNotes(memberRes(schoolId))
               )
             ) ||
             // Action 2: Reviewer replies directly to a teacher's note
@@ -1601,8 +1607,7 @@ service cloud.firestore {
               (
                 isAdmin() ||
                 isSchoolOwner(schoolId) ||
-                isMemStaffAdmin(memberRes(schoolId)) ||
-                memCanManageNotices(memberRes(schoolId))
+                memCanViewTeacherNotes(memberRes(schoolId))
               )
             ) ||
             // Action 3: Target teacher acknowledges direct note or reply
@@ -1624,8 +1629,7 @@ service cloud.firestore {
           (
             isAdmin() ||
             isSchoolOwner(schoolId) ||
-            isMemStaffAdmin(memberRes(schoolId)) ||
-            memCanManageNotices(memberRes(schoolId)) ||
+            memCanViewTeacherNotes(memberRes(schoolId)) ||
             existing().authorUid == request.auth.uid
           );
       }

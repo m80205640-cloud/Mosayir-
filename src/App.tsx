@@ -785,29 +785,45 @@ export default function App() {
     [cloudUser, isCloudFullStaffUser]
   );
 
+  const canViewTeacherNotes = effectivePermissions.viewTeacherNotes;
+
   const isNoteReviewer = useMemo(
-    () => isCloudAdminUser || isAdvisorUser || canManageNoticesAndYesterday,
-    [isCloudAdminUser, isAdvisorUser, canManageNoticesAndYesterday]
+    () => isCloudAdminUser || canViewTeacherNotes,
+    [isCloudAdminUser, canViewTeacherNotes]
   );
 
   const seenAutoPopupNoteIdsRef = useRef<Set<string>>(new Set());
 
   const noteRecipientOptions = useMemo<NoteRecipientOption[]>(() => {
     const myUid = cloudUser?.uid;
-    return teamMembers
-      .filter((m) => m.status === 'approved' && m.uid !== myUid)
-      .map((m) => ({
-        uid: m.uid,
-        label: m.displayLabel,
-        roleLabel:
-          m.role === 'admin'
-            ? 'المالك'
-            : m.role === 'staff_admin'
-              ? 'مستشار / إداري'
-              : 'أستاذ',
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label, 'ar'));
-  }, [teamMembers, cloudUser?.uid]);
+    const teacherMembers = teamMembers.filter(
+      (m) => m.status === 'approved' && m.role === 'collector' && m.uid !== myUid
+    );
+    const memberByNormName = new Map<string, CloudMemberDoc>();
+    for (const m of teacherMembers) {
+      const norm = normalizeStaffIdentityName(m.displayLabel);
+      if (norm && !memberByNormName.has(norm)) {
+        memberByNormName.set(norm, m);
+      }
+    }
+
+    return resolveTeachers(state)
+      .map((t) => {
+        const norm = normalizeStaffIdentityName(t.name);
+        const matched = norm ? memberByNormName.get(norm) : undefined;
+        return {
+          teacherId: t.id,
+          uid: matched?.uid || '',
+          label: t.name.trim(),
+          subject: t.subject || '',
+          registered: !!matched,
+        };
+      })
+      .sort((a, b) => {
+        if (a.registered !== b.registered) return a.registered ? -1 : 1;
+        return a.label.localeCompare(b.label, 'ar');
+      });
+  }, [state, teamMembers, cloudUser?.uid]);
 
   const unreadTeacherNotesCount = useMemo(() => {
     const uid = cloudUser?.uid || '';

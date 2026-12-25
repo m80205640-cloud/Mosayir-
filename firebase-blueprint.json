@@ -139,6 +139,10 @@
         },
         "manageRoomsAndSchedules": {
           "type": "boolean"
+        },
+        "viewTeacherNotes": {
+          "type": "boolean",
+          "description": "Optional permission allowing staff to view and reply to teacher notes."
         }
       },
       "required": [

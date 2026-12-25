@@ -19,9 +19,11 @@ import {
 } from '../services/teacherNotesService';
 
 export interface NoteRecipientOption {
+  teacherId: string;
   uid: string;
   label: string;
-  roleLabel: string;
+  subject?: string;
+  registered: boolean;
 }
 
 interface TeacherNotesModalProps {
@@ -116,7 +118,7 @@ export const TeacherNotesModal: React.FC<TeacherNotesModalProps> = ({
   const [view, setView] = useState<'inbox' | 'compose'>(() => (isReviewer ? 'inbox' : 'compose'));
   const [category, setCategory] = useState<TeacherNoteCategory>('note');
   const [message, setMessage] = useState('');
-  const [selectedRecipientUid, setSelectedRecipientUid] = useState('');
+  const [selectedTeacherId, setSelectedTeacherId] = useState('');
   const [sending, setSending] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -132,8 +134,8 @@ export const TeacherNotesModal: React.FC<TeacherNotesModalProps> = ({
   );
 
   const selectedRecipient = useMemo(
-    () => recipientOptions.find((r) => r.uid === selectedRecipientUid) || null,
-    [recipientOptions, selectedRecipientUid]
+    () => recipientOptions.find((r) => r.teacherId === selectedTeacherId) || null,
+    [recipientOptions, selectedTeacherId]
   );
 
   React.useEffect(() => {
@@ -159,6 +161,10 @@ export const TeacherNotesModal: React.FC<TeacherNotesModalProps> = ({
       setErrorMsg('يرجى اختيار الأستاذ المستلم أولاً.');
       return;
     }
+    if (isReviewer && selectedRecipient && !selectedRecipient.registered) {
+      setErrorMsg('هذا الأستاذ لم يسجّل دخوله في التطبيق بعد.');
+      return;
+    }
     setSending(true);
     setErrorMsg(null);
     const ok = await onSend({
@@ -166,14 +172,14 @@ export const TeacherNotesModal: React.FC<TeacherNotesModalProps> = ({
       message: trimmed,
       room: contextRoom,
       classId: contextClassId,
-      recipientUid: selectedRecipient?.uid,
-      recipientName: selectedRecipient?.label,
+      recipientUid: selectedRecipient?.uid || undefined,
+      recipientName: selectedRecipient?.label || undefined,
     });
     setSending(false);
     if (ok) {
       setMessage('');
       setCategory('note');
-      setSelectedRecipientUid('');
+      setSelectedTeacherId('');
       setView('inbox');
     }
   };
@@ -282,23 +288,30 @@ export const TeacherNotesModal: React.FC<TeacherNotesModalProps> = ({
                 <div className="space-y-1.5">
                   <label className="text-xs font-extrabold text-sky-200 flex items-center gap-1.5">
                     <UserCheck className="w-4 h-4 text-sky-400 shrink-0" />
-                    <span>إلى (اختر الأستاذ أو الموظف):</span>
+                    <span>إلى (قائمة الأساتذة فقط):</span>
                   </label>
                   <select
-                    value={selectedRecipientUid}
+                    value={selectedTeacherId}
                     onChange={(e) => {
-                      setSelectedRecipientUid(e.target.value);
+                      setSelectedTeacherId(e.target.value);
                       if (errorMsg) setErrorMsg(null);
                     }}
                     className="w-full min-h-[46px] px-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-sky-400 focus:outline-none text-sm font-bold text-white"
                   >
-                    <option value="">-- اختر أستاذاً معيّناً --</option>
+                    <option value="">-- اختر أستاذاً من القائمة --</option>
                     {recipientOptions.map((r) => (
-                      <option key={r.uid} value={r.uid}>
-                        {r.label} ({r.roleLabel})
+                      <option key={r.teacherId} value={r.teacherId}>
+                        {r.label}
+                        {r.subject ? ` · ${r.subject}` : ''}
+                        {r.registered ? ' ✓' : ' (غير مسجّل بعد)'}
                       </option>
                     ))}
                   </select>
+                  {selectedRecipient && !selectedRecipient.registered && (
+                    <div className="rounded-lg bg-amber-950/55 border border-amber-500/50 px-3 py-2 text-[11px] font-bold text-amber-200 leading-relaxed">
+                      هذا الأستاذ لم يسجّل دخوله في التطبيق بعد — بمجرد تسجيله وموافقتك عليه ستظهر ملاحظاتك في واجهته مباشرة.
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -372,7 +385,9 @@ export const TeacherNotesModal: React.FC<TeacherNotesModalProps> = ({
                 disabled={
                   sending ||
                   message.trim().length < 2 ||
-                  (isReviewer && recipientOptions.length > 0 && !selectedRecipient)
+                  (isReviewer &&
+                    recipientOptions.length > 0 &&
+                    (!selectedRecipient || !selectedRecipient.registered))
                 }
                 className="w-full min-h-[48px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-45 text-slate-950 text-sm font-extrabold flex items-center justify-center gap-2 transition-colors"
               >
