@@ -69,43 +69,34 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
       return;
     }
     if (isInstalled) return;
-    if (isFileProtocol && !isLocalOnlyMode) {
-      try {
-        if (sessionStorage.getItem(INSTALL_DISMISSED_KEY) !== '1') {
-          setModalOpen(true);
-        }
-      } catch {
+    try {
+      if (sessionStorage.getItem(INSTALL_DISMISSED_KEY) !== '1') {
         setModalOpen(true);
       }
-      return;
-    }
-    if (isInstallable) {
-      try {
-        if (sessionStorage.getItem(INSTALL_DISMISSED_KEY) !== '1') {
-          setModalOpen(true);
-        }
-      } catch {
-        setModalOpen(true);
-      }
+    } catch {
+      setModalOpen(true);
     }
   }, [
     disableAutoOpen,
     isInstalled,
     isWebView,
     isInstallRoute,
-    isInstallable,
-    isFileProtocol,
-    isLocalOnlyMode,
   ]);
 
-  // Brief readiness indicator on /?install=1 while Service Worker registers beforeinstallprompt
+  // Brief readiness indicator while Service Worker registers beforeinstallprompt on Chromium browsers
   useEffect(() => {
     if (!modalOpen || isFileProtocol || isInstallable || isInstalled || isIOS || isInIframe) {
       setWaitingInstallHook(false);
       return;
     }
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent.toLowerCase() : '';
+    const isLikelyChromium = /chrome|chromium|edg|samsungbrowser/.test(ua) && !/opr|opera|heytapbrowser|oppo|ucbrowser|firefox/.test(ua);
+    if (!isLikelyChromium) {
+      setWaitingInstallHook(false);
+      return;
+    }
     setWaitingInstallHook(true);
-    const timer = window.setTimeout(() => setWaitingInstallHook(false), 2400);
+    const timer = window.setTimeout(() => setWaitingInstallHook(false), 1600);
     return () => window.clearTimeout(timer);
   }, [modalOpen, isFileProtocol, isInstallable, isInstalled, isIOS, isInIframe]);
 
@@ -217,7 +208,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
           className={
             compact
               ? 'min-h-[34px] px-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap transition-colors'
-              : 'w-full min-h-[44px] px-3.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/50 text-sky-200 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors'
+              : 'w-full min-h-[46px] px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/60 text-emerald-200 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-colors'
           }
         >
           <MonitorDown className="w-4 h-4 shrink-0" />
@@ -375,7 +366,7 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
                       التثبيت السريع على شاشة الهاتف:
                     </div>
                     <p>
-                      افتح القائمة ⋮ في المتصفح ثم اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».
+                      افتح قائمة المتصفح (☰ أو ⋮) ثم اختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».
                     </p>
                   </div>
                 )}
@@ -393,11 +384,11 @@ export const PWAInstallPrompt: React.FC<PWAInstallPromptProps> = ({
                 <button
                   type="button"
                   onClick={dismissModal}
-                  className="w-full min-h-[40px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold"
+                  className="w-full min-h-[44px] px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-extrabold"
                 >
                   {isInstallRoute || isFileProtocol
                     ? 'الدخول إلى التطبيق الآن'
-                    : 'لاحقًا — المتابعة هنا'}
+                    : 'متابعة إلى تسجيل الدخول'}
                 </button>
               </div>
             )}

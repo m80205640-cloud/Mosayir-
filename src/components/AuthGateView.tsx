@@ -188,9 +188,11 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
         {/* Left/Bottom Auth or Approval Gate Card */}
         <section className="lg:col-span-6 rounded-3xl border border-slate-800 bg-[#0f172a] p-5 sm:p-7 flex flex-col justify-center shadow-2xl">
           {!user ? (
-            <div className="space-y-5">
+            <div className="space-y-4">
+              <PWAInstallPrompt />
+
               {/* Brand App Icon + Title */}
-              <div className="flex items-start gap-3.5">
+              <div className="flex items-start gap-3.5 pt-1">
                 {!appIconFailed ? (
                   <img
                     src={APP_ICON_SRC}
@@ -536,9 +538,11 @@ export const AuthGateView: React.FC<AuthGateViewProps> = ({
             </div>
           )}
 
-          <div className="mt-4 pt-3 border-t border-slate-800/80">
-            <PWAInstallPrompt disableAutoOpen />
-          </div>
+          {user && (
+            <div className="mt-4 pt-3 border-t border-slate-800/80">
+              <PWAInstallPrompt disableAutoOpen />
+            </div>
+          )}
         </section>
       </div>
     </div>
