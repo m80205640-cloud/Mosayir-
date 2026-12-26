@@ -8,6 +8,7 @@
         "@firebase/eslint-plugin-security-rules": "^0.0.2",
         "@fontsource/cairo": "^5.3.0",
         "@fontsource/ibm-plex-mono": "^5.3.1",
+        "@fontsource/ibm-plex-sans-arabic": "^6.0.0",
         "@google/genai": "^2.4.0",
         "@tailwindcss/vite": "^4.3.3",
         "@vitejs/plugin-react": "^6.1.1",
@@ -392,6 +393,8 @@
     "@fontsource/cairo": ["@fontsource/cairo@5.3.0", "", {}, "sha512-MdY6+gee1DVz4eUvx1Dd8Y1f50WcRELRKwKBarYZA3zT8dMhkuTWbcoE1LzezAy97h/9rob87s02NI6L8MaDgA=="],
 
     "@fontsource/ibm-plex-mono": ["@fontsource/ibm-plex-mono@5.3.1", "", {}, "sha512-Y8C3OK9OHlrPB1qiUnDBifrvI8sey52qhoXKep3A5ab/MuUtYNPgTQFlq2D48Ld/lqdtAkQwO0wUQbCcOXkOZQ=="],
+
+    "@fontsource/ibm-plex-sans-arabic": ["@fontsource/ibm-plex-sans-arabic@6.0.0", "", {}, "sha512-Zo9h8g2axdcdQevHzuIL+cjzl7sZAjUyY/SoYJ/5RhZkvqhA5E1GLGIQyxm+fz3cKG1XizamTOJNUI+rR4GE/w=="],
 
     "@google/genai": ["@google/genai@2.32.0", "", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.5.4", "ws": "^8.18.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"], "hasInstallScript": true }, "sha512-60c79uXpR0a47bmGqDxbXEBuQUalNmwo5mx5kqb91jIW4FoqpsLSt86DeVhRhtH5+s/16Wqxt3sXzFQn2U1OHQ=="],
 

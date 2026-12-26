@@ -316,7 +316,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     </div>
 
                     {canManageStaffAbsences ? (
-                      <div className="flex items-center gap-1 bg-slate-950 border border-slate-700 rounded-xl p-1 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={() => {
@@ -441,14 +441,14 @@ export const StaffView: React.FC<StaffViewProps> = ({
             </div>
           </div>
 
-          <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden max-h-[300px] overflow-y-auto">
+          <div className="divide-y divide-slate-800/80 border-t border-slate-800/80 max-h-[300px] overflow-y-auto">
             {presentScheduledTeachers.map((teacher) => {
               const periods = teacherPeriodsMap.get(teacher.id) || [];
               const subjMeta = getSubjectVisualMeta(teacher.subject, teacher.name);
               return (
                 <div
                   key={teacher.id}
-                  className="px-3 py-2.5 bg-slate-900/60 hover:bg-slate-900 flex items-center justify-between gap-2"
+                  className="px-0.5 py-2 hover:bg-slate-800/40 flex items-center justify-between gap-2"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span
@@ -475,7 +475,7 @@ export const StaffView: React.FC<StaffViewProps> = ({
                     </div>
                   </div>
                   {canManageStaffAbsences && (
-                    <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-xl p-1 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         className="min-h-[36px] px-3 rounded-lg text-xs font-extrabold bg-emerald-500 text-slate-950"

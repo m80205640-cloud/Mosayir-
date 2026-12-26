@@ -266,8 +266,8 @@ export const YesterdayView: React.FC<YesterdayViewProps> = ({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+          <div className="flex flex-wrap items-center gap-1">
             {(
               [
                 { id: 'all', label: `الكل (${totalCount})` },
@@ -344,34 +344,27 @@ export const YesterdayView: React.FC<YesterdayViewProps> = ({
                   </span>
                   {!entry.justified && (
                     <span
-                      className={`text-[11px] font-extrabold font-mono-num px-2 py-0.5 rounded-md ${
-                        elapsedCalendarDays >= 4
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/35'
-                          : 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
+                      className={`text-[11px] font-extrabold font-mono-num ${
+                        elapsedCalendarDays >= 4 ? 'text-rose-300' : 'text-amber-300'
                       }`}
                     >
-                      غائب منذ {elapsedCalendarDays}{' '}
-                      {elapsedCalendarDays === 1
-                        ? 'يوم'
-                        : elapsedCalendarDays <= 10
-                          ? 'أيام'
-                          : 'يومًا'}
+                      · غائب {elapsedCalendarDays}ي
                     </span>
                   )}
                 </div>
-                <div className="text-xs font-semibold text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <div className="text-xs font-semibold text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span className="font-mono-num">ساعات الأمس: {entry.hours}</span>
                   {entry.recordedByName && (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md font-bold text-[11px] bg-slate-800/90 border border-slate-700 text-slate-200">
-                      سجّله: {entry.recordedByName}
+                    <span className="font-bold text-[11px] text-slate-300">
+                      · سجّله: {entry.recordedByName}
                     </span>
                   )}
                   {entry.justified && (
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-extrabold text-[11px] border ${
+                      className={`inline-flex items-center gap-1 font-extrabold text-[11px] ${
                         entry.justifiedBy?.startsWith('أ.')
-                          ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
-                          : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200'
+                          ? 'text-amber-300'
+                          : 'text-emerald-300'
                       }`}
                     >
                       {entry.justifiedBy?.startsWith('أ.') && (
@@ -500,13 +493,13 @@ export const YesterdayView: React.FC<YesterdayViewProps> = ({
               لا توجد عمليات مسجّلة في سجل التعديلات لهذا اليوم حتى الآن.
             </div>
           ) : (
-            <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden max-h-[360px] overflow-y-auto">
+            <div className="divide-y divide-slate-800/80 border-t border-slate-800/80 max-h-[360px] overflow-y-auto">
               {fullAuditLogs.map((log) => {
                 const actionMeta = getAuditActionMeta(log.action);
                 return (
                   <div
                     key={log.id}
-                    className="px-3 py-2.5 flex flex-col gap-1.5 bg-slate-900/60"
+                    className="py-2 px-0.5 flex flex-col gap-1"
                   >
                     <div className="min-w-0 w-full space-y-0.5">
                       <div className="text-xs sm:text-sm font-extrabold text-white flex flex-wrap items-center gap-1.5">

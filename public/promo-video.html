@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>الفيديو الترويجي (عمودي) — مسيّر الغيابات · متوسطة أبو بكر علي</title>
+    <title>الفيديو الترويجي (عمودي MP4) — مسيّر الغيابات · متوسطة أبو بكر علي</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -105,7 +105,7 @@
         box-shadow: 0 28px 64px -20px rgba(0, 0, 0, 0.85);
       }
 
-      .canvas-box {
+      .video-box {
         position: relative;
         width: 100%;
         aspect-ratio: 9 / 16;
@@ -115,101 +115,38 @@
         justify-content: center;
       }
 
-      canvas {
+      video {
         display: block;
         width: 100%;
         height: 100%;
         object-fit: contain;
-      }
-
-      .canvas-box:fullscreen,
-      .canvas-box:-webkit-full-screen {
-        width: 100vw;
-        height: 100vh;
-        aspect-ratio: auto;
         background: #04060d;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .canvas-box:fullscreen canvas,
-      .canvas-box:-webkit-full-screen canvas {
-        width: auto;
-        height: auto;
-        max-width: 100vw;
-        max-height: 100vh;
-        aspect-ratio: 9 / 16;
-        object-fit: contain;
-      }
-
-      .big-play {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 12px;
-        background: radial-gradient(circle, rgba(4, 10, 22, 0.42), rgba(4, 6, 13, 0.72));
-        border: 0;
-        cursor: pointer;
-        color: #fff;
-        font-family: "Cairo", sans-serif;
-        transition: opacity 220ms ease;
-      }
-
-      .big-play.hidden {
-        opacity: 0;
-        pointer-events: none;
-      }
-
-      .play-circle {
-        width: 78px;
-        height: 78px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #38bdf8, #10b981);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 18px 36px -10px rgba(16, 185, 129, 0.7);
-      }
-
-      .big-play span {
-        font-size: 15px;
-        font-weight: 800;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
       }
 
       .side-panel {
         display: flex;
         flex-direction: column;
         gap: 14px;
-        padding: 16px;
+        padding: 18px;
         border-radius: 22px;
         background: var(--panel);
         border: 1px solid var(--line);
         backdrop-filter: blur(14px);
       }
 
-      .progress-track {
-        position: relative;
-        height: 9px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.12);
-        cursor: pointer;
-        overflow: hidden;
+      .panel-title {
+        font-family: "Cairo", sans-serif;
+        font-size: 16px;
+        font-weight: 800;
+        color: #fff;
+        margin: 0;
       }
 
-      .progress-fill {
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: 0%;
-        border-radius: 999px;
-        background: linear-gradient(270deg, #38bdf8, #34d399);
-        transition: width 80ms linear;
+      .panel-note {
+        font-size: 13px;
+        line-height: 1.7;
+        color: #cbd5e1;
+        margin: 0;
       }
 
       .timer-row {
@@ -240,13 +177,13 @@
       }
 
       .btn {
-        min-height: 40px;
-        padding: 0 14px;
+        min-height: 44px;
+        padding: 0 16px;
         border-radius: 12px;
         border: 1px solid rgba(255, 255, 255, 0.16);
-        background: rgba(255, 255, 255, 0.07);
+        background: rgba(255, 255, 255, 0.08);
         color: #f8fafc;
-        font: 700 13px/1 "IBM Plex Sans Arabic", system-ui, sans-serif;
+        font: 700 13.5px/1 "IBM Plex Sans Arabic", system-ui, sans-serif;
         cursor: pointer;
         white-space: nowrap;
         display: inline-flex;
@@ -257,17 +194,12 @@
         transition: background 150ms ease, transform 130ms ease;
       }
 
-      .btn:hover:not(:disabled) {
+      .btn:hover {
         background: rgba(255, 255, 255, 0.14);
       }
 
-      .btn:active:not(:disabled) {
+      .btn:active {
         transform: scale(0.97);
-      }
-
-      .btn:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
       }
 
       .btn-primary {
@@ -277,10 +209,8 @@
         font-weight: 800;
       }
 
-      .btn-active {
-        border-color: rgba(56, 189, 248, 0.58);
-        background: rgba(14, 165, 233, 0.2);
-        color: #e0f2fe;
+      .btn-primary:hover {
+        background: linear-gradient(135deg, #38bdf8, #34d399);
       }
 
       .scenes-strip {
@@ -331,7 +261,7 @@
 
       .status-line {
         font-size: 12.5px;
-        color: #a7f3d0;
+        color: #6ee7b7;
         min-height: 18px;
       }
     </style>
@@ -340,45 +270,58 @@
     <div class="page">
       <header class="topbar">
         <div>
-          <div class="brand">مسير الغيابات – فيديو عمودي مطابق لشاشة التطبيق</div>
-          <div class="sub">مقاس الهاتف (9:16) جاهز للنشر على واتساب وتيليجرام · متوسطة أبو بكر علي</div>
+          <div class="brand">مسير الغيابات – فيديو عمودي جاهز للهاتف (MP4)</div>
+          <div class="sub">متوافق مع الأندرويد والآيفون وواتساب وتيليجرام · متوسطة أبو بكر علي</div>
         </div>
         <div class="top-actions">
-          <button id="exportBtn" type="button" class="btn btn-primary">تحميل الفيديو (مع الصوت)</button>
+          <a
+            id="downloadTopBtn"
+            href="/promo/mosayir-alghiyabat.mp4"
+            download="mosayir-alghiyabat.mp4"
+            class="btn btn-primary"
+          >
+            تحميل الفيديو للهاتف (MP4)
+          </a>
         </div>
       </header>
 
       <div class="studio-grid">
         <div class="phone-stage">
-          <div class="canvas-box" id="canvasBox">
-            <canvas id="stage" width="720" height="1280"></canvas>
-            <button id="bigPlay" type="button" class="big-play" aria-label="تشغيل الفيديو">
-              <div class="play-circle">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="#022c22" aria-hidden="true">
-                  <path d="M8 5.5v13l11-6.5-11-6.5z" />
-                </svg>
-              </div>
-              <span id="bigPlayLabel">اضغط لتشغيل الفيديو العمودي بالصوت</span>
-            </button>
+          <div class="video-box">
+            <video
+              id="promoVideo"
+              controls
+              playsinline
+              webkit-playsinline
+              preload="metadata"
+              poster="/promo/school-hero.jpg"
+              src="/promo/mosayir-alghiyabat.mp4"
+            ></video>
           </div>
         </div>
 
         <aside class="side-panel">
+          <h2 class="panel-title">جاهز للتشغيل والمشاركة المباشرة</h2>
+          <p class="panel-note">
+            تم حفظ الفيديو بصيغة <strong>MP4 قياسية (H.264 + AAC)</strong> وبحجم خفيف (~4.2 ميغابايت) ليعمل مباشرة داخل
+            معرض الهاتف وواتساب وتيليجرام على جميع هواتف أندرويد وآيفون دون الحاجة لمتصفح.
+          </p>
+
           <div class="timer-row">
             <span class="now-scene" id="nowSceneLabel">المشهد 1 · الافتتاح</span>
             <span class="timer" id="timerDisplay">00:00 / 01:28</span>
           </div>
 
-          <div class="progress-track" id="progressTrack" title="اضغط للتقديم أو الرجوع">
-            <div class="progress-fill" id="progressFill"></div>
-          </div>
-
           <div class="btn-group">
-            <button id="playPauseBtn" type="button" class="btn btn-primary">تشغيل</button>
-            <button id="restartBtn" type="button" class="btn">إعادة</button>
-            <button id="voiceToggleBtn" type="button" class="btn btn-active">التعليق: مفعّل</button>
-            <button id="musicToggleBtn" type="button" class="btn btn-active">الموسيقى: مفعّلة</button>
-            <button id="fsBtn" type="button" class="btn">ملء الشاشة</button>
+            <a
+              href="/promo/mosayir-alghiyabat.mp4"
+              download="mosayir-alghiyabat.mp4"
+              class="btn btn-primary"
+            >
+              تنزيل MP4 فوري (4.2 MB)
+            </a>
+            <button id="playPauseBtn" type="button" class="btn">تشغيل</button>
+            <button id="copyLinkBtn" type="button" class="btn">نسخ رابط MP4</button>
           </div>
 
           <div class="status-line" id="statusLine"></div>
@@ -389,1499 +332,87 @@
     </div>
 
     <script>
-      // Native vertical smartphone canvas (9:16) matching the real app screen!
-      const W = 720;
-      const H = 1280;
-      const GAP = 0.25;
-
       const SCENES = [
-        {
-          id: 1,
-          label: "الافتتاح",
-          duration: 8.76,
-          audio: "/promo/scene-1.mp3",
-          caption: "مرحباً بأساتذة وموظفي متوسطة أبو بكر علي! أهلاً بكم في تطبيق مسيّر الغيابات.",
-        },
-        {
-          id: 2,
-          label: "تثبيت الهاتف",
-          duration: 14.64,
-          audio: "/promo/scene-2.mp3?v=3",
-          caption: "عند فتح الرابط، اضغط مباشرة على زر «تثبيت فوري الآن على الشاشة» ليظهر التطبيق على هاتفك.",
-        },
-        {
-          id: 3,
-          label: "الدخول",
-          duration: 9.5,
-          audio: "/promo/scene-3.mp3",
-          caption: "اختر اسمك من القائمة، أدخل رقمك السري، اضغط إرسال، وانتظر رسالة الموافقة.",
-        },
-        {
-          id: 4,
-          label: "الواجهة",
-          duration: 6.91,
-          audio: "/promo/scene-4.mp3",
-          caption: "بعد الموافقة، تظهر لك واجهتك الخاصة باسمك والقاعة التي تدرّس فيها مباشرة.",
-        },
-        {
-          id: 5,
-          label: "الغياب",
-          duration: 9.17,
-          audio: "/promo/scene-5.mp3",
-          caption: "اضغط على الحرف الأول من اسم التلميذ، وعند تسجيل الغياب يتحول اسمه إلى الأحمر.",
-        },
-        {
-          id: 6,
-          label: "التبرير",
-          duration: 8.81,
-          audio: "/promo/scene-6.mp3",
-          caption: "والتلميذ الحامل لورقة الدخول يُبرّر غيابه بضغطة واحدة ليتحول من الأحمر إلى الأخضر.",
-        },
-        {
-          id: 7,
-          label: "تنبيه هام",
-          duration: 11.62,
-          audio: "/promo/scene-7.mp3?v=2",
-          warn: true,
-          hideSubtitle: true,
-          caption: "",
-        },
-        {
-          id: 8,
-          label: "الملاحظات",
-          duration: 7.73,
-          audio: "/promo/scene-8.mp3",
-          caption: "ولديك تبويب الملاحظات لكتابة أي اقتراح أو طلب مباشرة للإدارة.",
-        },
-        {
-          id: 9,
-          label: "الختام",
-          duration: 8.3,
-          audio: "/promo/scene-9.mp3",
-          caption: "مسيّر الغيابات — تسجيل الغيابات بضغطة زر. بالتوفيق للجميع!",
-        },
+        { id: 1, label: "الافتتاح", start: 0, dur: 8.76 },
+        { id: 2, label: "تثبيت الهاتف", start: 9.01, dur: 14.64 },
+        { id: 3, label: "الدخول", start: 23.9, dur: 9.504 },
+        { id: 4, label: "الواجهة", start: 33.654, dur: 6.912 },
+        { id: 5, label: "الغياب", start: 40.816, dur: 9.168 },
+        { id: 6, label: "التبرير", start: 50.234, dur: 8.808 },
+        { id: 7, label: "تنبيه هام", start: 59.292, dur: 11.616, warn: true },
+        { id: 8, label: "الملاحظات", start: 71.158, dur: 7.728 },
+        { id: 9, label: "الختام", start: 79.136, dur: 8.304 },
       ];
 
-      let cursor = 0;
-      for (const s of SCENES) {
-        s.start = cursor;
-        s.end = cursor + s.duration + GAP;
-        cursor = s.end;
-      }
-      const TOTAL_DURATION = cursor;
-
-      const canvas = document.getElementById("stage");
-      const ctx = canvas.getContext("2d");
-      const bigPlay = document.getElementById("bigPlay");
-      const bigPlayLabel = document.getElementById("bigPlayLabel");
+      const video = document.getElementById("promoVideo");
       const playPauseBtn = document.getElementById("playPauseBtn");
-      const restartBtn = document.getElementById("restartBtn");
-      const voiceToggleBtn = document.getElementById("voiceToggleBtn");
-      const musicToggleBtn = document.getElementById("musicToggleBtn");
-      const fsBtn = document.getElementById("fsBtn");
-      const exportBtn = document.getElementById("exportBtn");
-      const progressTrack = document.getElementById("progressTrack");
-      const progressFill = document.getElementById("progressFill");
-      const timerDisplay = document.getElementById("timerDisplay");
+      const copyLinkBtn = document.getElementById("copyLinkBtn");
       const nowSceneLabel = document.getElementById("nowSceneLabel");
+      const timerDisplay = document.getElementById("timerDisplay");
       const scenesStrip = document.getElementById("scenesStrip");
       const statusLine = document.getElementById("statusLine");
 
-      const images = {};
-      function loadImg(key, src) {
-        return new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            images[key] = img;
-            resolve(img);
-          };
-          img.onerror = () => resolve(null);
-          img.src = src;
-        });
-      }
-
-      // Web Audio setup
-      let audioCtx = null;
-      let masterGain = null;
-      let voiceGain = null;
-      let musicGain = null;
-      let recordDest = null;
-      let bgMusicBuffer = null;
-      let bgMusicSource = null;
-      let activeVoiceSource = null;
-      let activeVoiceSceneId = -1;
-      const voiceBuffers = {};
-
-      let voiceEnabled = true;
-      let musicEnabled = true;
-      let isPlaying = false;
-      let isRecording = false;
-      let mediaRecorder = null;
-      let recordedChunks = [];
-      let currentTime = 0;
-      let lastFrameTs = 0;
-      let rafId = 0;
-
-      const clamp01 = (v) => Math.max(0, Math.min(1, v));
-      const easeOut = (t) => 1 - Math.pow(1 - clamp01(t), 3);
-      const easeInOut = (t) => {
-        t = clamp01(t);
-        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      };
-      const lerp = (a, b, t) => a + (b - a) * clamp01(t);
-
       function formatTime(sec) {
-        const s = Math.max(0, Math.floor(sec));
+        const s = Math.max(0, Math.floor(sec || 0));
         const m = Math.floor(s / 60);
         const r = s % 60;
         return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
       }
 
-      function initAudioContext() {
-        if (audioCtx) return audioCtx;
-        const AC = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AC();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 1;
-        voiceGain = audioCtx.createGain();
-        voiceGain.gain.value = voiceEnabled ? 1 : 0;
-        musicGain = audioCtx.createGain();
-        musicGain.gain.value = musicEnabled ? 0.14 : 0;
-        voiceGain.connect(masterGain);
-        musicGain.connect(masterGain);
-        masterGain.connect(audioCtx.destination);
-        recordDest = audioCtx.createMediaStreamDestination();
-        masterGain.connect(recordDest);
-        return audioCtx;
-      }
-
-      async function decodeAudioUrl(url) {
-        const ac = initAudioContext();
-        const res = await fetch(url);
-        const arr = await res.arrayBuffer();
-        return await ac.decodeAudioData(arr);
-      }
-
-      async function ensureAudioLoaded() {
-        initAudioContext();
-        if (audioCtx.state === "suspended") await audioCtx.resume();
-        if (Object.keys(voiceBuffers).length === SCENES.length && bgMusicBuffer) return;
-        statusLine.textContent = "جارٍ تجهيز التعليق الصوتي والموسيقى...";
-        const tasks = SCENES.map(async (s) => {
-          if (!voiceBuffers[s.id]) {
-            try {
-              voiceBuffers[s.id] = await decodeAudioUrl(s.audio);
-            } catch {}
-          }
-        });
-        if (!bgMusicBuffer) {
-          tasks.push(
-            decodeAudioUrl("/promo/bg-music.mp3")
-              .then((b) => (bgMusicBuffer = b))
-              .catch(() => {})
-          );
+      function getSceneAt(t) {
+        let cur = SCENES[0];
+        for (const s of SCENES) {
+          if (t >= s.start) cur = s;
         }
-        await Promise.all(tasks);
-        statusLine.textContent = "";
+        return cur;
       }
 
-      function stopVoice() {
-        if (activeVoiceSource) {
-          try { activeVoiceSource.stop(); } catch {}
-          activeVoiceSource.disconnect();
-          activeVoiceSource = null;
-        }
-        activeVoiceSceneId = -1;
-      }
-
-      function stopMusic() {
-        if (bgMusicSource) {
-          try { bgMusicSource.stop(); } catch {}
-          bgMusicSource.disconnect();
-          bgMusicSource = null;
-        }
-      }
-
-      function startMusicAt(offsetSec) {
-        stopMusic();
-        if (!bgMusicBuffer || !audioCtx) return;
-        const src = audioCtx.createBufferSource();
-        src.buffer = bgMusicBuffer;
-        src.loop = true;
-        src.connect(musicGain);
-        src.start(0, offsetSec % bgMusicBuffer.duration);
-        bgMusicSource = src;
-      }
-
-      function syncVoiceForScene(scene, localT) {
-        if (!audioCtx || !voiceBuffers[scene.id]) return;
-        if (localT >= scene.duration) {
-          if (activeVoiceSceneId === scene.id) stopVoice();
-          return;
-        }
-        if (activeVoiceSceneId === scene.id) return;
-        stopVoice();
-        const buf = voiceBuffers[scene.id];
-        if (localT >= buf.duration - 0.05) return;
-        const src = audioCtx.createBufferSource();
-        src.buffer = buf;
-        src.connect(voiceGain);
-        src.start(0, Math.max(0, localT));
-        activeVoiceSource = src;
-        activeVoiceSceneId = scene.id;
-        if (musicGain && musicEnabled) {
-          musicGain.gain.setTargetAtTime(scene.id === 7 ? 0.06 : 0.14, audioCtx.currentTime, 0.25);
-        }
-      }
-
-      // Drawing helpers
-      function roundRect(x, y, w, h, r) {
-        const rad = Math.min(r, w / 2, h / 2);
-        ctx.beginPath();
-        ctx.moveTo(x + rad, y);
-        ctx.arcTo(x + w, y, x + w, y + h, rad);
-        ctx.arcTo(x + w, y + h, x, y + h, rad);
-        ctx.arcTo(x, y + h, x, y, rad);
-        ctx.arcTo(x, y, x + w, y, rad);
-        ctx.closePath();
-      }
-
-      function drawCoverImage(img, scale = 1, panX = 0, panY = 0, alpha = 1) {
-        if (!img) return;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        const iw = img.naturalWidth || img.width;
-        const ih = img.naturalHeight || img.height;
-        const s = Math.max(W / iw, H / ih) * scale;
-        const dw = iw * s;
-        const dh = ih * s;
-        ctx.drawImage(img, (W - dw) / 2 + panX, (H - dh) / 2 + panY, dw, dh);
-        ctx.restore();
-      }
-
-      function drawSoftOrb(x, y, r, color) {
-        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, color);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      function drawAppBackdrop() {
-        ctx.fillStyle = "#04060d";
-        ctx.fillRect(0, 0, W, H);
-        drawSoftOrb(110, 140, 320, "rgba(14, 165, 233, 0.2)");
-        drawSoftOrb(620, 420, 300, "rgba(16, 185, 129, 0.14)");
-        drawSoftOrb(360, 1120, 360, "rgba(37, 99, 235, 0.16)");
-      }
-
-      function drawRtlText(text, x, y, opts = {}) {
-        ctx.save();
-        ctx.direction = "rtl";
-        ctx.textAlign = opts.align || "center";
-        ctx.textBaseline = opts.baseline || "middle";
-        ctx.font = opts.font || '800 30px "Cairo", sans-serif';
-        if (opts.shadow) {
-          ctx.shadowColor = opts.shadow;
-          ctx.shadowBlur = opts.shadowBlur || 12;
-          ctx.shadowOffsetY = opts.shadowY || 3;
-        }
-        ctx.fillStyle = opts.color || "#ffffff";
-        ctx.fillText(text, x, y);
-        ctx.restore();
-      }
-
-      function wrapRtlLines(text, maxWidth, font) {
-        ctx.save();
-        ctx.font = font;
-        const words = text.split(" ");
-        const lines = [];
-        let line = "";
-        for (const w of words) {
-          const test = line ? line + " " + w : w;
-          if (ctx.measureText(test).width > maxWidth && line) {
-            lines.push(line);
-            line = w;
-          } else {
-            line = test;
-          }
-        }
-        if (line) lines.push(line);
-        ctx.restore();
-        return lines;
-      }
-
-      function drawLogoBadge(cx, cy, size, glow = true) {
-        ctx.save();
-        if (glow) drawSoftOrb(cx, cy, size * 0.95, "rgba(16, 185, 129, 0.34)");
-        roundRect(cx - size / 2, cy - size / 2, size, size, size * 0.24);
-        ctx.save();
-        ctx.clip();
-        if (images.icon) ctx.drawImage(images.icon, cx - size / 2, cy - size / 2, size, size);
-        else { ctx.fillStyle = "#0b1730"; ctx.fillRect(cx - size / 2, cy - size / 2, size, size); }
-        ctx.restore();
-        roundRect(cx - size / 2, cy - size / 2, size, size, size * 0.24);
-        ctx.strokeStyle = "rgba(125, 211, 252, 0.55)";
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Realistic smartphone status bar
-      function drawPhoneStatusBar() {
-        drawRtlText("08:15", W - 56, 26, { font: '700 18px "Cairo", sans-serif', color: "#e2e8f0" });
-        // Signal bars & battery (left side)
-        ctx.save();
-        ctx.fillStyle = "#e2e8f0";
-        for (let i = 0; i < 4; i++) {
-          roundRect(82 + i * 7, 29 - i * 3, 4, 7 + i * 3, 1.5);
-          ctx.fill();
-        }
-        roundRect(40, 18, 32, 16, 4);
-        ctx.strokeStyle = "#cbd5e1";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        roundRect(43, 21, 22, 10, 2);
-        ctx.fillStyle = "#34d399";
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Actual app top frosted header bar
-      function drawAppHeader(subtitle = "متوسطة أبو بكر علي") {
-        drawPhoneStatusBar();
-        ctx.save();
-        roundRect(22, 54, W - 44, 76, 22);
-        ctx.fillStyle = "rgba(12, 22, 42, 0.84)";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.12)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        drawLogoBadge(W - 68, 92, 48, false);
-        drawRtlText("مسيّر الغيابات", W - 106, 82, {
-          align: "right",
-          font: '900 24px "Cairo", sans-serif',
-          color: "#ffffff",
-        });
-        drawRtlText(subtitle, W - 106, 110, {
-          align: "right",
-          font: '600 15px "IBM Plex Sans Arabic", sans-serif',
-          color: "#94a3b8",
-        });
-        // Small status chip on left
-        roundRect(40, 74, 128, 36, 999);
-        ctx.fillStyle = "rgba(16, 185, 129, 0.16)";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.45)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        drawRtlText("متزامن ✓", 104, 93, {
-          font: '800 15px "Cairo", sans-serif',
-          color: "#6ee7b7",
-        });
-        ctx.restore();
-      }
-
-      // Actual app floating glass bottom dock (for teacher view)
-      function drawBottomDock(activeTab = "rooms") {
-        const y = H - 188;
-        ctx.save();
-        roundRect(38, y, W - 76, 76, 999);
-        ctx.fillStyle = "rgba(10, 18, 36, 0.9)";
-        ctx.shadowColor = "rgba(0,0,0,0.65)";
-        ctx.shadowBlur = 28;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = "rgba(255,255,255,0.18)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        const tabs = [
-          { id: "rooms", label: "قاعاتي" },
-          { id: "notes", label: "ملاحظات" },
-          { id: "account", label: "حسابي" },
-        ];
-        tabs.forEach((tb, i) => {
-          const tw = (W - 96) / 3;
-          const tx = W - 48 - (i + 1) * tw;
-          const isAct = tb.id === activeTab;
-          if (isAct) {
-            roundRect(tx + 4, y + 8, tw - 8, 60, 999);
-            const g = ctx.createLinearGradient(tx, y, tx + tw, y + 60);
-            g.addColorStop(0, "rgba(14, 165, 233, 0.9)");
-            g.addColorStop(1, "rgba(16, 185, 129, 0.9)");
-            ctx.fillStyle = g;
-            ctx.fill();
-          }
-          drawRtlText(tb.label, tx + tw / 2, y + 39, {
-            font: '800 22px "Cairo", sans-serif',
-            color: isAct ? "#022c22" : "#cbd5e1",
-          });
-        });
-        ctx.restore();
-      }
-
-      // Actual compact blue teacher live classroom card
-      function drawTeacherCompactCard(absentCount = 0) {
-        const x = 22, y = 146, w = W - 44, h = 150;
-        ctx.save();
-        roundRect(x, y, w, h, 24);
-        const cg = ctx.createLinearGradient(x, y, x + w, y + h);
-        cg.addColorStop(0, "rgba(3, 105, 161, 0.92)");
-        cg.addColorStop(0.55, "rgba(15, 41, 82, 0.96)");
-        cg.addColorStop(1, "rgba(6, 78, 59, 0.92)");
-        ctx.fillStyle = cg;
-        ctx.fill();
-        ctx.strokeStyle = "rgba(125, 211, 252, 0.58)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        // Top row
-        drawRtlText("أ. بن علي محمد", x + w - 26, y + 30, {
-          align: "right",
-          font: '800 20px "Cairo", sans-serif',
-          color: "#fde68a",
-        });
-        roundRect(x + 148, y + 14, 118, 32, 10);
-        ctx.fillStyle = "rgba(255,255,255,0.16)";
-        ctx.fill();
-        drawRtlText("قاعاتي (4)", x + 207, y + 31, {
-          font: '800 16px "Cairo", sans-serif',
-          color: "#ffffff",
-        });
-        drawRtlText("مفتوح ✓", x + 78, y + 31, {
-          font: '800 17px "Cairo", sans-serif',
-          color: "#6ee7b7",
-        });
-
-        // Main row
-        roundRect(x + w - 76, y + 58, 52, 52, 14);
-        ctx.fillStyle = "rgba(14, 165, 233, 0.35)";
-        ctx.fill();
-        drawRtlText("∑", x + w - 50, y + 86, { font: '900 30px "Cairo", sans-serif', color: "#bae6fd" });
-
-        drawRtlText("قاعة 04 — قسم 4م1", x + w - 92, y + 74, {
-          align: "right",
-          font: '900 29px "Cairo", sans-serif',
-          color: "#ffffff",
-        });
-        drawRtlText(`الرياضيات  ·  ح2 (09:00–10:00)  ·  32 تلميذ  ·  غائب ${absentCount}`, x + w - 92, y + 104, {
-          align: "right",
-          font: '700 17px "Cairo", sans-serif',
-          color: "#e0f2fe",
-        });
-
-        // Slim progress bar
-        roundRect(x + 124, y + 126, w - 150, 10, 999);
-        ctx.fillStyle = "rgba(2, 6, 23, 0.65)";
-        ctx.fill();
-        roundRect(x + w - 26 - (w - 150) * 0.72, y + 126, (w - 150) * 0.72, 10, 999);
-        const pg = ctx.createLinearGradient(x + 124, 0, x + w - 26, 0);
-        pg.addColorStop(0, "#38bdf8");
-        pg.addColorStop(1, "#34d399");
-        ctx.fillStyle = pg;
-        ctx.fill();
-        drawRtlText("18/25 · 72%", x + 70, y + 131, {
-          font: '800 15px "Cairo", sans-serif',
-          color: "#ffffff",
-        });
-        ctx.restore();
-      }
-
-      // Glossy red megaphone banner (exact approved style!)
-      function drawMegaphoneBanner(x, y, w, h, pulse = 0, big = false) {
-        ctx.save();
-        const cx = x + w / 2, cy = y + h / 2;
-        ctx.translate(cx, cy);
-        if (big) ctx.scale(1 + pulse * 0.018, 1 + pulse * 0.018);
-
-        roundRect(-w / 2, -h / 2, w, h, big ? 32 : 24);
-        const rg = ctx.createRadialGradient(-w * 0.28, -10, 16, 0, 0, w * 0.72);
-        rg.addColorStop(0, "#f21d1d");
-        rg.addColorStop(0.54, "#bd0b0b");
-        rg.addColorStop(1, "#6d0303");
-        ctx.fillStyle = rg;
-        ctx.shadowColor = "rgba(239, 68, 68, 0.68)";
-        ctx.shadowBlur = big ? 36 + pulse * 18 : 22;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = "#ff5959";
-        ctx.lineWidth = big ? 4 : 2.5;
-        ctx.stroke();
-
-        // Top gloss sheen
-        roundRect(-w / 2 + 6, -h / 2 + 6, w - 12, h / 2 - 8, big ? 26 : 18);
-        const sheen = ctx.createLinearGradient(0, -h / 2, 0, 0);
-        sheen.addColorStop(0, "rgba(255,255,255,0.2)");
-        sheen.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.fillStyle = sheen;
-        ctx.fill();
-
-        // Megaphone on left pointing right
-        const ms = big ? 1.25 : 0.78;
-        ctx.save();
-        ctx.translate(-w / 2 + (big ? 98 : 60), 0);
-        ctx.scale(ms, ms);
-        ctx.fillStyle = "#ffe824";
-        ctx.beginPath(); ctx.moveTo(40, -22); ctx.lineTo(66, -36); ctx.lineTo(69, -27); ctx.lineTo(44, -14); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(44, -2); ctx.lineTo(72, -5); ctx.lineTo(72, 5); ctx.lineTo(44, 7); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(39, 20); ctx.lineTo(64, 35); ctx.lineTo(58, 42); ctx.lineTo(34, 27); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#e51d1d";
-        ctx.strokeStyle = "#1a0909"; ctx.lineWidth = 4; ctx.lineJoin = "round";
-        ctx.beginPath(); ctx.moveTo(-24, 18); ctx.lineTo(-9, 22); ctx.lineTo(-4, 48); ctx.lineTo(-20, 50); ctx.closePath(); ctx.fill(); ctx.stroke();
-        const hg = ctx.createLinearGradient(0, -32, 0, 32);
-        hg.addColorStop(0, "#fff"); hg.addColorStop(0.55, "#dbe7ff"); hg.addColorStop(1, "#8da5d6");
-        ctx.fillStyle = hg;
-        ctx.beginPath(); ctx.moveTo(-42, 2); ctx.lineTo(26, -34); ctx.lineTo(38, 32); ctx.lineTo(-40, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#d91616";
-        ctx.beginPath(); ctx.moveTo(-42, 2); ctx.lineTo(-24, -8); ctx.lineTo(-20, 24); ctx.lineTo(-40, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.save(); ctx.translate(32, -1); ctx.rotate(-0.15);
-        ctx.fillStyle = "#c9d6f2"; ctx.beginPath(); ctx.ellipse(0, 0, 12, 31, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#b80909"; ctx.beginPath(); ctx.ellipse(0, 0, 7.5, 22, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ff3b3b"; ctx.beginPath(); ctx.ellipse(-2, 0, 5, 9, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        ctx.restore();
-
-        // Corrected Arabic text
-        const tx = big ? 70 : 44;
-        if (big) {
-          drawRtlText("يُرجى إخراج التلاميذ الغائبين", tx, -58, { font: '900 32px "Cairo", sans-serif', color: "#ffe824", shadow: "#380202", shadowBlur: 8 });
-          drawRtlText("من القاعة", tx, -16, { font: '900 34px "Cairo", sans-serif', color: "#ffe824", shadow: "#380202", shadowBlur: 8 });
-          const dg = ctx.createLinearGradient(-150, 0, 290, 0);
-          dg.addColorStop(0, "rgba(255,232,36,0)"); dg.addColorStop(0.5, "#ffe824"); dg.addColorStop(1, "rgba(255,232,36,0)");
-          ctx.fillStyle = dg; roundRect(-140, 16, 420, 4, 999); ctx.fill();
-          drawRtlText("إلى مكتب المستشار، ولا يُسمح بالدخول", tx, 54, { font: '800 22px "Cairo", sans-serif', color: "#ffffff", shadow: "#380202" });
-          drawRtlText("إلا لمن يملك «ورقة الدخول»", tx, 90, { font: '900 25px "Cairo", sans-serif', color: "#ffe824", shadow: "#380202" });
-        } else {
-          drawRtlText("يُرجى إخراج التلاميذ الغائبين من القاعة", tx, -22, { font: '900 21px "Cairo", sans-serif', color: "#ffe824", shadow: "#380202" });
-          const dg = ctx.createLinearGradient(-160, 0, 270, 0);
-          dg.addColorStop(0, "rgba(255,232,36,0)"); dg.addColorStop(0.5, "#ffe824"); dg.addColorStop(1, "rgba(255,232,36,0)");
-          ctx.fillStyle = dg; roundRect(-150, 2, 410, 3, 999); ctx.fill();
-          drawRtlText("إلى مكتب المستشار ولا يُسمح بالدخول إلا بـ «ورقة الدخول»", tx, 28, { font: '700 15.5px "Cairo", sans-serif', color: "#ffffff", shadow: "#380202" });
-        }
-        ctx.restore();
-      }
-
-      // Realistic finger touch ripple indicator (replaces desktop mouse arrow!)
-      function drawTouchIndicator(x, y, tapping = false) {
-        ctx.save();
-        if (tapping) {
-          ctx.beginPath();
-          ctx.arc(x, y, 42, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(56, 189, 248, 0.28)";
-          ctx.fill();
-          ctx.strokeStyle = "rgba(125, 211, 252, 0.9)";
-          ctx.lineWidth = 3;
-          ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.arc(x, y, tapping ? 20 : 22, 0, Math.PI * 2);
-        ctx.fillStyle = tapping ? "rgba(255, 255, 255, 0.95)" : "rgba(255, 255, 255, 0.65)";
-        ctx.fill();
-        ctx.strokeStyle = "#0ea5e9";
-        ctx.lineWidth = 3.5;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Compact bottom subtitle bar docked cleanly at very bottom of vertical frame
-      function drawSubtitleBar(caption, isWarn = false) {
-        const font = '700 21px "Cairo", sans-serif';
-        const lines = wrapRtlLines(caption, W - 72, font);
-        const boxH = lines.length === 1 ? 52 : lines.length === 2 ? 78 : 104;
-        const y = H - boxH - 16;
-        ctx.save();
-        roundRect(20, y, W - 40, boxH, 16);
-        ctx.fillStyle = isWarn ? "rgba(69, 10, 10, 0.92)" : "rgba(4, 9, 22, 0.88)";
-        ctx.fill();
-        ctx.strokeStyle = isWarn ? "rgba(255, 210, 0, 0.6)" : "rgba(125, 211, 252, 0.34)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        lines.forEach((ln, idx) => {
-          const ly = y + boxH / 2 + (idx - (lines.length - 1) / 2) * 28;
-          drawRtlText(ln, W / 2, ly, { font, color: isWarn ? "#fef08a" : "#f8fafc" });
-        });
-        ctx.restore();
-      }
-
-      // ===== 9 FULL-SCREEN VERTICAL (720×1280) SCENES =====
-
-      function renderScene1(t, d) {
-        const p = clamp01(t / d);
-        drawCoverImage(images.school, lerp(1.04, 1.16, p), 0, lerp(18, -18, p));
-        const sc = ctx.createLinearGradient(0, 0, 0, H);
-        sc.addColorStop(0, "rgba(5, 16, 36, 0.62)");
-        sc.addColorStop(0.5, "rgba(4, 15, 32, 0.72)");
-        sc.addColorStop(1, "rgba(3, 12, 24, 0.9)");
-        ctx.fillStyle = sc;
-        ctx.fillRect(0, 0, W, H);
-        drawPhoneStatusBar();
-
-        const a1 = easeOut(t / 0.8);
-        ctx.save(); ctx.globalAlpha = a1;
-        drawLogoBadge(W / 2, lerp(395, 365, a1), 190, true);
-        ctx.restore();
-
-        const a2 = easeOut((t - 0.5) / 0.9);
-        ctx.save(); ctx.globalAlpha = a2;
-        drawRtlText("مرحباً بأساتذة وموظفي", W / 2, 548, {
-          font: '800 42px "Cairo", sans-serif', color: "#bae6fd", shadow: "rgba(0,0,0,0.75)",
-        });
-        drawRtlText("متوسطة أبو بكر علي", W / 2, 622, {
-          font: '900 56px "Cairo", sans-serif', color: "#ffffff", shadow: "rgba(0,0,0,0.85)",
-        });
-        ctx.restore();
-
-        const a3 = easeOut((t - 1.2) / 0.8);
-        ctx.save(); ctx.globalAlpha = a3;
-        roundRect(W / 2 - 225, 706, 450, 74, 999);
-        const bg = ctx.createLinearGradient(W / 2 - 225, 0, W / 2 + 225, 0);
-        bg.addColorStop(0, "#0ea5e9"); bg.addColorStop(1, "#10b981");
-        ctx.fillStyle = bg; ctx.fill();
-        drawRtlText("تطبيق مسيّر الغيابات", W / 2, 744, {
-          font: '900 34px "Cairo", sans-serif', color: "#022c22",
-        });
-        drawRtlText("تسجيل الغيابات بضغطة زر", W / 2, 838, {
-          font: '700 28px "Cairo", sans-serif', color: "#a7f3d0", shadow: "rgba(0,0,0,0.7)",
-        });
-        ctx.restore();
-      }
-
-      function renderScene2(t, d) {
-        if (t < 3.4) {
-          // Real incoming message screen on smartphone
-          drawAppBackdrop();
-          drawPhoneStatusBar();
-          ctx.fillStyle = "rgba(15, 28, 46, 0.96)";
-          ctx.fillRect(0, 46, W, 86);
-          drawRtlText("إدارة متوسطة أبو بكر علي", W - 40, 82, { align: "right", font: '800 26px "Cairo", sans-serif', color: "#ffffff" });
-          drawRtlText("رسالة جديدة الآن", W - 40, 112, { align: "right", font: '600 17px "Cairo", sans-serif', color: "#6ee7b7" });
-
-          roundRect(68, 220, W - 108, 470, 28);
-          ctx.fillStyle = "rgba(23, 37, 58, 0.98)";
-          ctx.fill();
-          ctx.strokeStyle = t > 1.8 ? "#38bdf8" : "rgba(148,163,184,0.28)";
-          ctx.lineWidth = t > 1.8 ? 3 : 1.5;
-          ctx.stroke();
-
-          drawRtlText("السلام عليكم، إليكم رابط التطبيق:", W - 78, 276, {
-            align: "right", font: '700 25px "Cairo", sans-serif', color: "#e2e8f0",
-          });
-
-          drawLogoBadge(W / 2 + 16, 405, 118, false);
-          drawRtlText("تطبيق مسيّر الغيابات", W / 2 + 16, 502, {
-            font: '900 30px "Cairo", sans-serif', color: "#ffffff",
-          });
-          drawRtlText("متوسطة أبو بكر علي", W / 2 + 16, 540, {
-            font: '600 21px "Cairo", sans-serif', color: "#bae6fd",
-          });
-
-          roundRect(108, 578, W - 188, 76, 18);
-          ctx.fillStyle = "#0ea5e9";
-          ctx.fill();
-          drawRtlText("اضغط هنا لفتح الرابط", W / 2 + 14, 617, {
-            font: '900 25px "Cairo", sans-serif', color: "#022c22",
-          });
-
-          if (t > 0.9) {
-            const p = easeInOut((t - 0.9) / 1.0);
-            drawTouchIndicator(lerp(W / 2 - 110, W / 2 + 14, p), lerp(820, 616, p), t > 2.15 && t < 2.8);
-          }
-        } else if (t < 9.4) {
-          // Exact real mobile instant-install modal appearing right on link open!
-          drawAppBackdrop();
-          drawSoftOrb(W / 2, 560, 320, "rgba(16, 185, 129, 0.14)");
-          drawPhoneStatusBar();
-
-          // Darkened backdrop behind modal just like the real app
-          ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
-          ctx.fillRect(0, 44, W, H - 140);
-
-          // Centered install modal card (exact match to screenshot, mobile-only!)
-          const ma = easeOut((t - 3.4) / 0.45);
-          ctx.save();
-          ctx.globalAlpha = ma;
-          const mx = 46, my = 390, mw = W - 92, mh = 438;
-          roundRect(mx, my, mw, mh, 32);
-          ctx.fillStyle = "#0f172a";
-          ctx.shadowColor = "rgba(0,0,0,0.8)";
-          ctx.shadowBlur = 42;
-          ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = "rgba(71, 85, 105, 0.9)";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          // Close X on left
-          ctx.strokeStyle = "#94a3b8";
-          ctx.lineWidth = 3.2;
-          ctx.beginPath();
-          ctx.moveTo(mx + 38, my + 48); ctx.lineTo(mx + 56, my + 66);
-          ctx.moveTo(mx + 56, my + 48); ctx.lineTo(mx + 38, my + 66);
-          ctx.stroke();
-
-          // App icon on right
-          drawLogoBadge(mx + mw - 78, my + 98, 92, false);
-
-          // Title & mobile-only subtitle
-          drawRtlText("تثبيت تطبيق مسيّر", mx + mw - 140, my + 70, {
-            align: "right", font: '900 31px "Cairo", sans-serif', color: "#ffffff",
-          });
-          drawRtlText("الغيابات", mx + mw - 140, my + 108, {
-            align: "right", font: '900 31px "Cairo", sans-serif', color: "#ffffff",
-          });
-          drawRtlText("يثبّت أيقونة على شاشة الهاتف", mx + mw - 140, my + 150, {
-            align: "right", font: '600 19px "IBM Plex Sans Arabic", sans-serif', color: "#94a3b8",
-          });
-          drawRtlText("ويفتح كتطبيق مستقل", mx + mw - 140, my + 178, {
-            align: "right", font: '600 19px "IBM Plex Sans Arabic", sans-serif', color: "#94a3b8",
-          });
-
-          // Highlighted green instant-install button (exact primary action!)
-          const tapPulse = t > 6.8 && t < 7.6 ? 0.5 + 0.5 * Math.sin((t - 6.8) * 14) : 0;
-          const bx = mx + 36, by = my + 226, bw = mw - 72, bh = 88;
-          roundRect(bx, by, bw, bh, 22);
-          ctx.fillStyle = tapPulse > 0.4 ? "#34d399" : "#10b981";
-          ctx.shadowColor = "rgba(16, 185, 129, 0.55)";
-          ctx.shadowBlur = t > 5.0 ? 28 : 14;
-          ctx.fill();
-          ctx.shadowBlur = 0;
-          if (t > 5.2) {
-            ctx.strokeStyle = "#d1fae5";
-            ctx.lineWidth = 3;
-            ctx.stroke();
-          }
-          // Small smartphone icon inside green button (right side)
-          ctx.strokeStyle = "#022c22";
-          ctx.lineWidth = 2.8;
-          roundRect(bx + bw - 62, by + 26, 24, 36, 5);
-          ctx.stroke();
-          ctx.fillStyle = "#022c22";
-          ctx.beginPath(); ctx.arc(bx + bw - 50, by + 55, 2.2, 0, Math.PI * 2); ctx.fill();
-
-          drawRtlText("تثبيت فوري الآن على الشاشة", W / 2 - 14, by + 45, {
-            font: '900 28px "Cairo", sans-serif', color: "#022c22",
-          });
-
-          // Secondary dismiss button
-          roundRect(bx, by + 110, bw, 66, 18);
-          ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
-          ctx.fill();
-          ctx.strokeStyle = "rgba(71, 85, 105, 0.8)";
-          ctx.lineWidth = 1.8;
-          ctx.stroke();
-          drawRtlText("لاحقًا — المتابعة هنا", W / 2, by + 144, {
-            font: '700 22px "Cairo", sans-serif', color: "#cbd5e1",
-          });
-          ctx.restore();
-
-          // Real Android Chrome bottom address bar
-          ctx.fillStyle = "#0f1624";
-          ctx.fillRect(0, H - 200, W, 94);
-          roundRect(96, H - 180, W - 192, 56, 999);
-          ctx.fillStyle = "rgba(255,255,255,0.08)";
-          ctx.fill();
-          drawRtlText("sayir.vercel.app", W / 2, H - 151, {
-            font: '700 22px "IBM Plex Sans Arabic", sans-serif', color: "#e2e8f0",
-          });
-
-          // Animated finger tapping the green instant-install button
-          if (t > 4.6) {
-            const p = easeInOut((t - 4.6) / 1.5);
-            drawTouchIndicator(
-              lerp(W / 2 + 120, W / 2 - 10, p),
-              lerp(890, by + 44, p),
-              t > 6.8 && t < 7.65
-            );
-          }
-        } else if (t < 11.8) {
-          // Real Android install confirmation modal
-          drawAppBackdrop();
-          drawPhoneStatusBar();
-          drawLogoBadge(W / 2, 340, 128, false);
-          drawRtlText("مسيّر الغيابات", W / 2, 444, { font: '900 34px "Cairo", sans-serif', color: "#e2e8f0" });
-
-          roundRect(48, 520, W - 96, 310, 28);
-          ctx.fillStyle = "#1e293b";
-          ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 34; ctx.fill(); ctx.shadowBlur = 0;
-          ctx.strokeStyle = "rgba(52, 211, 153, 0.72)"; ctx.lineWidth = 2.5; ctx.stroke();
-
-          drawRtlText("تثبيت التطبيق على شاشة هاتفك؟", W / 2, 594, { font: '800 30px "Cairo", sans-serif', color: "#fff" });
-          drawRtlText("سيُفتح مباشرة مثل أي تطبيق حقيقي", W / 2, 646, { font: '600 21px "Cairo", sans-serif', color: "#cbd5e1" });
-
-          roundRect(92, 704, W - 184, 82, 20);
-          ctx.fillStyle = "#10b981"; ctx.fill();
-          drawRtlText("تثبيت", W / 2, 746, { font: '900 30px "Cairo", sans-serif', color: "#022c22" });
-
-          const p = easeInOut((t - 9.6) / 0.85);
-          drawTouchIndicator(lerp(W / 2 + 80, W / 2, p), lerp(880, 745, p), t > 10.65 && t < 11.3);
-        } else {
-          // Real phone home screen with app icon installed!
-          drawCoverImage(images.backdrop, 1.06, 0, 0, 0.92);
-          ctx.fillStyle = "rgba(4, 12, 24, 0.35)"; ctx.fillRect(0, 0, W, H);
-          drawPhoneStatusBar();
-          drawRtlText("08:15", W / 2, 165, { font: '800 72px "Cairo", sans-serif', color: "#ffffff", shadow: "rgba(0,0,0,0.45)" });
-          drawRtlText("الشاشة الرئيسية لهاتفك", W / 2, 232, { font: '700 24px "Cairo", sans-serif', color: "#a7f3d0" });
-
-          const pop = easeOut((t - 11.8) / 0.65);
-          for (let r = 0; r < 3; r++) {
-            for (let c = 0; c < 4; c++) {
-              const ix = 120 + c * 160;
-              const iy = 380 + r * 200;
-              const isApp = r === 1 && c === 1;
-              if (isApp) {
-                drawLogoBadge(ix, iy, lerp(54, 114, pop), true);
-                drawRtlText("مسيّر الغيابات", ix, iy + 82, {
-                  font: '800 20px "Cairo", sans-serif', color: "#ffffff", shadow: "rgba(0,0,0,0.8)",
-                });
-              } else {
-                roundRect(ix - 46, iy - 46, 92, 92, 22);
-                ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fill();
-                roundRect(ix - 30, iy + 64, 60, 10, 999);
-                ctx.fillStyle = "rgba(255,255,255,0.2)"; ctx.fill();
-              }
-            }
-          }
-
-          roundRect(110, 945, W - 220, 68, 999);
-          ctx.fillStyle = "rgba(16, 185, 129, 0.25)"; ctx.fill();
-          ctx.strokeStyle = "rgba(52, 211, 153, 0.8)"; ctx.lineWidth = 2; ctx.stroke();
-          drawRtlText("تم التثبيت على هاتفك بنجاح ✓", W / 2, 980, {
-            font: '800 25px "Cairo", sans-serif', color: "#6ee7b7",
-          });
-        }
-      }
-
-      function renderScene3(t, d) {
-        // FULL-SCREEN actual app login screen!
-        drawAppBackdrop();
-        drawAppHeader("بوابة دخول الأساتذة والموظفين");
-
-        const cardX = 34, cardY = 200, cardW = W - 68, cardH = 820;
-        roundRect(cardX, cardY, cardW, cardH, 32);
-        ctx.fillStyle = "rgba(13, 23, 44, 0.88)";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(125, 211, 252, 0.28)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        drawLogoBadge(W / 2, cardY + 98, 104, true);
-        drawRtlText("تسجيل الدخول", W / 2, cardY + 190, { font: '900 36px "Cairo", sans-serif', color: "#fff" });
-        drawRtlText("اختر اسمك وأدخل رقمك السري الخاص", W / 2, cardY + 236, { font: '600 21px "Cairo", sans-serif', color: "#94a3b8" });
-
-        // Label 1
-        drawRtlText("الاسم واللقب:", cardX + cardW - 36, cardY + 300, {
-          align: "right", font: '800 22px "Cairo", sans-serif', color: "#e2e8f0",
-        });
-        const nameChosen = t > 2.2;
-        const ddOpen = t > 0.8 && t < 2.3;
-        roundRect(cardX + 34, cardY + 324, cardW - 68, 82, 18);
-        ctx.fillStyle = ddOpen || t < 2.4 ? "rgba(14, 165, 233, 0.22)" : "rgba(255,255,255,0.08)";
-        ctx.fill();
-        ctx.strokeStyle = ddOpen || t < 2.4 ? "#38bdf8" : "rgba(255,255,255,0.2)";
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        drawRtlText(nameChosen ? "أ. بن علي محمد  ▾" : "اختر اسمك من القائمة  ▾", W / 2, cardY + 366, {
-          font: '800 26px "Cairo", sans-serif', color: nameChosen ? "#e0f2fe" : "#94a3b8",
-        });
-
-        // Label 2
-        drawRtlText("الرقم السري:", cardX + cardW - 36, cardY + 452, {
-          align: "right", font: '800 22px "Cairo", sans-serif', color: "#e2e8f0",
-        });
-        const pinFocus = t > 2.4 && t < 5.0;
-        roundRect(cardX + 34, cardY + 476, cardW - 68, 82, 18);
-        ctx.fillStyle = pinFocus ? "rgba(14, 165, 233, 0.22)" : "rgba(255,255,255,0.08)";
-        ctx.fill();
-        ctx.strokeStyle = pinFocus ? "#38bdf8" : "rgba(255,255,255,0.2)";
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        const dots = Math.min(4, Math.max(0, Math.floor((t - 2.6) / 0.48)));
-        drawRtlText(dots > 0 ? "•   ".repeat(dots).trim() : "أدخل الرقم السري", W / 2, cardY + 518, {
-          font: dots > 0 ? '900 38px "Cairo", sans-serif' : '600 23px "Cairo", sans-serif',
-          color: dots > 0 ? "#fde68a" : "#94a3b8",
-        });
-
-        // Send button
-        const sent = t > 5.5;
-        roundRect(cardX + 34, cardY + 596, cardW - 68, 84, 20);
-        const sg = ctx.createLinearGradient(cardX + 34, 0, cardX + cardW - 34, 0);
-        sg.addColorStop(0, sent ? "#10b981" : "#0ea5e9");
-        sg.addColorStop(1, sent ? "#34d399" : "#2563eb");
-        ctx.fillStyle = sg; ctx.fill();
-        drawRtlText(sent ? "تم الإرسال ✓" : "إرسال", W / 2, cardY + 639, {
-          font: '900 30px "Cairo", sans-serif', color: sent ? "#022c22" : "#ffffff",
-        });
-
-        // Pending approval message
-        if (t > 6.0) {
-          const pa = easeOut((t - 6.0) / 0.55);
-          ctx.save(); ctx.globalAlpha = pa;
-          roundRect(cardX + 34, cardY + 706, cardW - 68, 84, 18);
-          ctx.fillStyle = "rgba(245, 158, 11, 0.2)"; ctx.fill();
-          ctx.strokeStyle = "rgba(251, 191, 36, 0.8)"; ctx.lineWidth = 2.5; ctx.stroke();
-          drawRtlText("في انتظار موافقة الإدارة...", W / 2, cardY + 749, {
-            font: '800 26px "Cairo", sans-serif', color: "#fde68a",
-          });
-          ctx.restore();
-        }
-
-        // Open dropdown overlay when selecting teacher name
-        if (ddOpen) {
-          roundRect(cardX + 34, cardY + 414, cardW - 68, 224, 18);
-          ctx.fillStyle = "#16233b";
-          ctx.shadowColor = "rgba(0,0,0,0.75)"; ctx.shadowBlur = 30; ctx.fill(); ctx.shadowBlur = 0;
-          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.stroke();
-          ["أ. منصوري سعاد", "أ. بن علي محمد", "أ. سعيدي كريم"].forEach((nm, i) => {
-            const ny = cardY + 430 + i * 68;
-            if (i === 1 && t > 1.4) {
-              roundRect(cardX + 48, ny, cardW - 96, 56, 12);
-              ctx.fillStyle = "rgba(14, 165, 233, 0.34)"; ctx.fill();
-            }
-            drawRtlText(nm, cardX + cardW - 66, ny + 29, {
-              align: "right", font: '700 24px "Cairo", sans-serif', color: i === 1 ? "#e0f2fe" : "#cbd5e1",
-            });
-          });
-        }
-
-        // Touch animations
-        if (t > 1.2 && t < 2.3) {
-          drawTouchIndicator(W / 2 + 40, cardY + 528, t > 1.75 && t < 2.2);
-        } else if (t > 4.6 && t < 5.75) {
-          const p = easeInOut((t - 4.6) / 0.65);
-          drawTouchIndicator(W / 2, lerp(cardY + 530, cardY + 638, p), t > 5.25 && t < 5.6);
-        }
-      }
-
-      function renderScene4(t, d) {
-        // FULL-SCREEN actual approved Teacher View!
-        drawAppBackdrop();
-        drawAppHeader("واجهة الأستاذ · حصة مباشرة");
-        const a = easeOut(t / 0.7);
-        ctx.save(); ctx.globalAlpha = a;
-        drawTeacherCompactCard(0);
-
-        // Compact live room status pill (keeps the warning banner strictly once in Scene 7!)
-        roundRect(22, 316, W - 44, 112, 22);
-        ctx.fillStyle = "rgba(6, 78, 59, 0.34)";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.52)";
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        drawRtlText("مرحباً بك أستاذ — الحصة مفتوحة الآن", W / 2, 356, {
-          font: '900 25px "Cairo", sans-serif', color: "#6ee7b7",
-        });
-        drawRtlText("يمكنك البدء مباشرةً في تسجيل غياب قسم 4م1", W / 2, 396, {
-          font: '700 18px "Cairo", sans-serif', color: "#d1fae5",
-        });
-
-        // Today's absence strip per period (exact real UI!)
-        roundRect(22, 452, W - 44, 148, 22);
-        ctx.fillStyle = "rgba(15, 23, 42, 0.92)"; ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.1)"; ctx.lineWidth = 1.5; ctx.stroke();
-        drawRtlText("غياب اليوم لكل حصة", W - 46, 488, {
-          align: "right", font: '800 22px "Cairo", sans-serif', color: "#f8fafc",
-        });
-        for (let i = 0; i < 8; i++) {
-          const bw = (W - 96) / 8;
-          const bx = W - 48 - (i + 1) * bw + 4;
-          const isCur = i === 1;
-          roundRect(bx, 514, bw - 8, 66, 12);
-          ctx.fillStyle = isCur ? "rgba(14, 165, 233, 0.28)" : "rgba(255,255,255,0.05)";
-          ctx.fill();
-          ctx.strokeStyle = isCur ? "#38bdf8" : "rgba(255,255,255,0.1)";
-          ctx.lineWidth = isCur ? 2 : 1; ctx.stroke();
-          drawRtlText(`ح${i + 1}`, bx + (bw - 8) / 2, 534, { font: '700 15px "Cairo", sans-serif', color: isCur ? "#fff" : "#94a3b8" });
-          drawRtlText("0", bx + (bw - 8) / 2, 560, { font: '800 19px "Cairo", sans-serif', color: isCur ? "#7dd3fc" : "#cbd5e1" });
-        }
-
-        // Student list preview
-        roundRect(22, 620, W - 44, 420, 22);
-        ctx.fillStyle = "rgba(15, 23, 42, 0.88)"; ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.1)"; ctx.lineWidth = 1.5; ctx.stroke();
-        drawRtlText("قائمة تلاميذ قسم 4م1", W - 46, 658, { align: "right", font: '800 23px "Cairo", sans-serif', color: "#fff" });
-        ["أمير عبد الرحمن", "أحمد بن صالح", "محمد أمين بوزيد", "مريم بن يوسف"].forEach((nm, i) => {
-          const ry = 696 + i * 80;
-          roundRect(42, ry, W - 84, 66, 16);
-          ctx.fillStyle = "rgba(255,255,255,0.05)"; ctx.fill();
-          drawRtlText(nm, W - 64, ry + 34, { align: "right", font: '700 23px "Cairo", sans-serif', color: "#f8fafc" });
-          roundRect(60, ry + 11, 118, 44, 12);
-          ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fill();
-          drawRtlText("غائب", 119, ry + 34, { font: '800 19px "Cairo", sans-serif', color: "#e2e8f0" });
-        });
-
-        drawBottomDock("rooms");
-        ctx.restore();
-      }
-
-      function renderScene5(t, d) {
-        // FULL-SCREEN actual recording absence (letter filter -> RED row!)
-        const absentMarked = t > 5.3;
-        const redP = easeOut((t - 5.3) / 0.45);
-        const letterChosen = t > 2.2;
-
-        drawAppBackdrop();
-        drawAppHeader("تسجيل الغياب — قسم 4م1");
-        drawTeacherCompactCard(absentMarked ? 1 : 0);
-
-        // Real Arabic Alphabet Filter Grid
-        roundRect(22, 316, W - 44, 160, 22);
-        ctx.fillStyle = "rgba(15, 23, 42, 0.9)"; ctx.fill();
-        ctx.strokeStyle = "rgba(125, 211, 252, 0.25)"; ctx.lineWidth = 1.5; ctx.stroke();
-        drawRtlText("اضغط على الحرف الأول من اسم التلميذ:", W - 44, 348, {
-          align: "right", font: '700 19px "Cairo", sans-serif', color: "#bae6fd",
-        });
-
-        const letters = ["أ", "ب", "ت", "ج", "ح", "س", "ع", "م", "ي"];
-        const lw = (W - 92) / letters.length;
-        letters.forEach((lt, i) => {
-          const lx = W - 46 - (i + 1) * lw + 3;
-          const isM = lt === "م";
-          const act = letterChosen && isM;
-          roundRect(lx, 376, lw - 6, 74, 14);
-          ctx.fillStyle = act ? "#0ea5e9" : "rgba(255,255,255,0.08)"; ctx.fill();
-          ctx.strokeStyle = act ? "#bae6fd" : "rgba(255,255,255,0.16)";
-          ctx.lineWidth = act ? 2.5 : 1.5; ctx.stroke();
-          drawRtlText(lt, lx + (lw - 6) / 2, 414, {
-            font: '900 28px "Cairo", sans-serif', color: act ? "#022c22" : "#f8fafc",
-          });
-        });
-
-        // Student rows filtered by letter "م"
-        roundRect(22, 496, W - 44, 520, 22);
-        ctx.fillStyle = "rgba(15, 23, 42, 0.9)"; ctx.fill();
-        ctx.strokeStyle = "rgba(255,255,255,0.1)"; ctx.lineWidth = 1.5; ctx.stroke();
-        drawRtlText(letterChosen ? "التلاميذ الذين يبدأ اسمهم بحرف «م»" : "جميع تلاميذ القسم", W - 46, 536, {
-          align: "right", font: '800 22px "Cairo", sans-serif', color: "#e2e8f0",
-        });
-
-        const list = letterChosen
-          ? [
-              { name: "محمد أمين بوزيد", target: false },
-              { name: "مريم بن يوسف", target: true },
-              { name: "منير قدوري", target: false },
-            ]
-          : [
-              { name: "أمير عبد الرحمن", target: false },
-              { name: "أحمد بن صالح", target: false },
-              { name: "محمد أمين بوزيد", target: false },
-              { name: "مريم بن يوسف", target: true },
-            ];
-
-        list.forEach((st, i) => {
-          const ry = 576 + i * 96;
-          const isRed = st.target && absentMarked;
-          roundRect(40, ry, W - 80, 80, 18);
-          ctx.fillStyle = isRed ? `rgba(225, 29, 72, ${lerp(0.12, 0.36, redP)})` : "rgba(255,255,255,0.06)";
-          ctx.fill();
-          ctx.strokeStyle = isRed ? `rgba(251, 113, 133, ${lerp(0.25, 0.95, redP)})` : "rgba(255,255,255,0.12)";
-          ctx.lineWidth = isRed ? 3 : 1.5; ctx.stroke();
-
-          drawRtlText(st.name, W - 64, ry + 41, {
-            align: "right",
-            font: '800 27px "Cairo", sans-serif',
-            color: isRed ? "#fda4af" : "#f8fafc",
-          });
-
-          roundRect(58, ry + 14, 138, 52, 14);
-          ctx.fillStyle = isRed ? "#e11d48" : "rgba(255,255,255,0.14)"; ctx.fill();
-          drawRtlText(isRed ? "غائب" : "تسجيل غياب", 127, ry + 41, {
-            font: '800 20px "Cairo", sans-serif', color: "#fff",
-          });
-        });
-
-        drawBottomDock("rooms");
-
-        // Touch indicators
-        if (t > 1.0 && t < 2.8) {
-          const mx = W - 46 - 8 * lw + lw / 2;
-          const p = easeInOut((t - 1.0) / 0.95);
-          drawTouchIndicator(lerp(W / 2, mx, p), lerp(640, 413, p), t > 2.05 && t < 2.45);
-        } else if (t > 3.6 && t < 6.2) {
-          const p = easeInOut((t - 3.6) / 1.35);
-          drawTouchIndicator(lerp(W / 2, 127, p), lerp(440, 576 + 96 + 40, p), t > 5.15 && t < 5.55);
-        }
-      }
-
-      function renderScene6(t, d) {
-        // FULL-SCREEN actual justify flow (RED -> GREEN!)
-        const justified = t > 4.6;
-        const jp = easeOut((t - 4.6) / 0.65);
-
-        drawAppBackdrop();
-        drawAppHeader("تبرير الغياب — ورقة الدخول");
-        drawTeacherCompactCard(justified ? 0 : 1);
-
-        // Pinned absent card transforming RED -> GREEN
-        const sy = 328, sh = 176;
-        roundRect(22, sy, W - 44, sh, 24);
-        const rC = Math.round(lerp(185, 5, jp));
-        const gC = Math.round(lerp(28, 150, jp));
-        const bC = Math.round(lerp(28, 105, jp));
-        ctx.fillStyle = `rgba(${rC}, ${gC}, ${bC}, 0.34)`; ctx.fill();
-        ctx.strokeStyle = justified ? "#34d399" : "#fb7185";
-        ctx.lineWidth = 3.5; ctx.stroke();
-
-        drawRtlText(justified ? "تم تبرير الغياب ✓" : "غائب الآن (1)", W - 48, sy + 42, {
-          align: "right", font: '800 21px "Cairo", sans-serif', color: justified ? "#6ee7b7" : "#fda4af",
-        });
-        drawRtlText("مريم بن يوسف", W - 48, sy + 106, {
-          align: "right", font: '900 34px "Cairo", sans-serif', color: justified ? "#a7f3d0" : "#fecdd3",
-        });
-        roundRect(44, sy + 64, 178, 74, 18);
-        ctx.fillStyle = justified ? "#10b981" : "#34d399"; ctx.fill();
-        drawRtlText(justified ? "مبرّر ✓" : "تبرير", 133, sy + 102, {
-          font: '900 28px "Cairo", sans-serif', color: "#022c22",
-        });
-
-        // Entry slip card floating cleanly below inside screen
-        const slipA = easeOut((t - 0.5) / 0.7);
-        ctx.save(); ctx.globalAlpha = slipA;
-        roundRect(80, 548, W - 160, 290, 24);
-        ctx.fillStyle = "#fef9c3";
-        ctx.shadowColor = "rgba(0,0,0,0.5)"; ctx.shadowBlur = 32; ctx.fill(); ctx.shadowBlur = 0;
-        ctx.strokeStyle = "#eab308"; ctx.lineWidth = 3.5; ctx.stroke();
-        drawRtlText("ورقة الدخول", W / 2, 608, { font: '900 36px "Cairo", sans-serif', color: "#713f12" });
-        ctx.fillStyle = "rgba(113,63,18,0.22)"; ctx.fillRect(130, 646, W - 260, 2.5);
-        drawRtlText("التلميذ: مريم بن يوسف · قسم 4م1", W / 2, 698, { font: '800 25px "Cairo", sans-serif', color: "#422006" });
-        drawRtlText("سبب الدخول: غياب مبرّر", W / 2, 746, { font: '700 23px "Cairo", sans-serif', color: "#166534" });
-        drawRtlText("إمضاء مستشار التربية ✓", W / 2, 796, { font: '800 23px "Cairo", sans-serif', color: "#15803d" });
-        ctx.restore();
-
-        // Color status summary bar
-        roundRect(56, 878, W - 112, 72, 999);
-        ctx.fillStyle = "rgba(15, 23, 42, 0.88)"; ctx.fill();
-        ctx.strokeStyle = justified ? "rgba(52, 211, 153, 0.65)" : "rgba(255,255,255,0.16)";
-        ctx.lineWidth = 2; ctx.stroke();
-        drawRtlText("أحمر (غائب)   ←   أخضر (مبرّر ✓)", W / 2, 915, {
-          font: '800 25px "Cairo", sans-serif', color: justified ? "#6ee7b7" : "#fde68a",
-        });
-
-        drawBottomDock("rooms");
-
-        if (t > 2.6 && t < 5.2) {
-          const p = easeInOut((t - 2.6) / 1.5);
-          drawTouchIndicator(lerp(W / 2, 133, p), lerp(640, sy + 101, p), t > 4.4 && t < 4.8);
-        }
-      }
-
-      function renderScene7(t, d) {
-        // FULL-SCREEN dramatic red megaphone emphasis!
-        const pulse = 0.5 + 0.5 * Math.sin(t * 4.4);
-        const bg = ctx.createLinearGradient(0, 0, 0, H);
-        bg.addColorStop(0, "#1c0408"); bg.addColorStop(0.5, "#3f0710"); bg.addColorStop(1, "#140205");
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-        drawSoftOrb(W / 2, H / 2 - 40, 390 + pulse * 60, "rgba(239, 68, 68, 0.36)");
-        drawPhoneStatusBar();
-
-        drawRtlText("تنبيه هام جداً", W / 2, 260, {
-          font: '900 40px "Cairo", sans-serif', color: "#fde047", shadow: "rgba(0,0,0,0.8)",
-        });
-
-        drawMegaphoneBanner(30, 420, W - 60, 310, pulse, true);
-
-        roundRect(80, 792, W - 160, 74, 999);
-        ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fill();
-        ctx.strokeStyle = "rgba(255, 224, 71, 0.45)"; ctx.lineWidth = 1.8; ctx.stroke();
-        drawRtlText("تذكير يُطبّق عند بداية كل حصة دراسية", W / 2, 830, {
-          font: '700 24px "Cairo", sans-serif', color: "#fef08a",
-        });
-      }
-
-      function renderScene8(t, d) {
-        // FULL-SCREEN actual Notes tab!
-        drawAppBackdrop();
-        drawAppHeader("ملاحظات واقتراحات للإدارة");
-
-        roundRect(22, 166, W - 44, 610, 26);
-        ctx.fillStyle = "rgba(13, 23, 44, 0.9)"; ctx.fill();
-        ctx.strokeStyle = "rgba(52, 211, 153, 0.38)"; ctx.lineWidth = 2; ctx.stroke();
-
-        drawRtlText("إرسال ملاحظة أو طلب للإدارة", W - 48, 218, {
-          align: "right", font: '900 28px "Cairo", sans-serif', color: "#ffffff",
-        });
-        drawRtlText("تصل رسالتك مباشرة إلى لوحة الإدارة", W - 48, 258, {
-          align: "right", font: '600 20px "Cairo", sans-serif', color: "#94a3b8",
-        });
-
-        // Typewriter textarea
-        roundRect(46, 294, W - 92, 260, 20);
-        ctx.fillStyle = "rgba(2, 6, 23, 0.65)"; ctx.fill();
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.5)"; ctx.lineWidth = 2.2; ctx.stroke();
-
-        const fullNote = "اقتراح: إضافة تنبيه بسيط قبل نهاية الحصة الأخيرة لتسهيل العمل داخل القاعة.";
-        const chars = Math.min(fullNote.length, Math.max(0, Math.floor((t - 0.8) * 18)));
-        const typed = fullNote.slice(0, chars) + (t < 5.0 && Math.floor(t * 2.5) % 2 === 0 ? "|" : "");
-        const lines = wrapRtlLines(typed, W - 148, '700 26px "Cairo", sans-serif');
-        lines.forEach((ln, i) => {
-          drawRtlText(ln, W - 74, 348 + i * 44, {
-            align: "right", font: '700 26px "Cairo", sans-serif', color: "#e2e8f0",
-          });
-        });
-
-        const sent = t > 5.4;
-        roundRect(46, 588, W - 92, 82, 20);
-        ctx.fillStyle = sent ? "#10b981" : "#0ea5e9"; ctx.fill();
-        drawRtlText(sent ? "تم إرسال الملاحظة للإدارة ✓" : "إرسال للإدارة", W / 2, 630, {
-          font: '900 28px "Cairo", sans-serif', color: "#022c22",
-        });
-
-        if (sent) {
-          const sa = easeOut((t - 5.4) / 0.45);
-          ctx.save(); ctx.globalAlpha = sa;
-          roundRect(46, 694, W - 92, 60, 14);
-          ctx.fillStyle = "rgba(16, 185, 129, 0.16)"; ctx.fill();
-          drawRtlText("✓ وصلت رسالتك بنجاح للإدارة", W / 2, 725, {
-            font: '700 21px "Cairo", sans-serif', color: "#6ee7b7",
-          });
-          ctx.restore();
-        }
-
-        drawBottomDock("notes");
-
-        if (t > 4.6 && t < 5.8) {
-          const p = easeInOut((t - 4.6) / 0.65);
-          drawTouchIndicator(lerp(W / 2 + 120, W / 2, p), lerp(480, 629, p), t > 5.25 && t < 5.55);
-        }
-      }
-
-      function renderScene9(t, d) {
-        drawCoverImage(images.backdrop, lerp(1.04, 1.14, t / d), 0, 0, 0.96);
-        ctx.fillStyle = "rgba(4, 12, 24, 0.48)"; ctx.fillRect(0, 0, W, H);
-        drawSoftOrb(W / 2, 460, 320, "rgba(16, 185, 129, 0.3)");
-        drawPhoneStatusBar();
-
-        const a = easeOut(t / 0.9);
-        ctx.save(); ctx.globalAlpha = a;
-        drawLogoBadge(W / 2, lerp(455, 430, a), 210, true);
-        drawRtlText("مسيّر الغيابات", W / 2, 616, {
-          font: '900 66px "Cairo", sans-serif', color: "#ffffff", shadow: "rgba(0,0,0,0.75)",
-        });
-        drawRtlText("تسجيل الغيابات بضغطة زر", W / 2, 704, {
-          font: '800 36px "Cairo", sans-serif', color: "#6ee7b7", shadow: "rgba(0,0,0,0.7)",
-        });
-        drawRtlText("متوسطة أبو بكر علي — بالتوفيق للجميع", W / 2, 782, {
-          font: '700 26px "Cairo", sans-serif', color: "#bae6fd", shadow: "rgba(0,0,0,0.7)",
-        });
-        ctx.restore();
-      }
-
-      const RENDERERS = [
-        renderScene1, renderScene2, renderScene3, renderScene4, renderScene5,
-        renderScene6, renderScene7, renderScene8, renderScene9,
-      ];
-
-      function getSceneAt(time) {
-        for (let i = 0; i < SCENES.length; i++) {
-          if (time < SCENES[i].end || i === SCENES.length - 1) return SCENES[i];
-        }
-        return SCENES[0];
-      }
-
-      function renderFrame(time) {
-        const scene = getSceneAt(time);
-        const localT = Math.max(0, time - scene.start);
-        ctx.clearRect(0, 0, W, H);
-        RENDERERS[scene.id - 1](localT, scene.duration);
-
-        if (localT < 0.32) {
-          ctx.fillStyle = `rgba(4, 6, 13, ${(1 - localT / 0.32) * 0.6})`;
-          ctx.fillRect(0, 0, W, H);
-        } else if (localT > scene.duration - 0.1) {
-          const out = clamp01((localT - (scene.duration - 0.1)) / 0.32);
-          ctx.fillStyle = `rgba(4, 6, 13, ${out * 0.55})`;
-          ctx.fillRect(0, 0, W, H);
-        }
-
-        if (!scene.hideSubtitle && scene.caption) {
-          if (!scene.hideSubtitle && scene.caption) {
-          drawSubtitleBar(scene.caption, !!scene.warn);
-        }
-        }
-
-        progressFill.style.width = (clamp01(time / TOTAL_DURATION) * 100).toFixed(2) + "%";
-        timerDisplay.textContent = formatTime(time) + " / " + formatTime(TOTAL_DURATION);
-        nowSceneLabel.textContent = `المشهد ${scene.id} · ${scene.label}`;
+      function syncUi() {
+        const cur = video.currentTime || 0;
+        const tot = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 87.7;
+        const sc = getSceneAt(cur);
+        nowSceneLabel.textContent = `المشهد ${sc.id} · ${sc.label}`;
+        timerDisplay.textContent = `${formatTime(cur)} / ${formatTime(tot)}`;
         document.querySelectorAll(".scene-chip").forEach((chip, i) => {
-          chip.classList.toggle("active", i === scene.id - 1);
+          chip.classList.toggle("active", i === sc.id - 1);
         });
-      }
-
-      function tick(ts) {
-        if (!isPlaying) return;
-        if (!lastFrameTs) lastFrameTs = ts;
-        const dt = Math.min(0.1, (ts - lastFrameTs) / 1000);
-        lastFrameTs = ts;
-        currentTime += dt;
-
-        if (currentTime >= TOTAL_DURATION) {
-          currentTime = TOTAL_DURATION;
-          renderFrame(currentTime);
-          pausePlayback();
-          if (isRecording && mediaRecorder && mediaRecorder.state === "recording") {
-            mediaRecorder.stop();
-          }
-          bigPlay.classList.remove("hidden");
-          bigPlayLabel.textContent = "إعادة تشغيل الفيديو";
-          return;
-        }
-        syncVoiceForScene(getSceneAt(currentTime), currentTime - getSceneAt(currentTime).start);
-        renderFrame(currentTime);
-        rafId = requestAnimationFrame(tick);
-      }
-
-      async function startPlayback() {
-        await ensureAudioLoaded();
-        if (currentTime >= TOTAL_DURATION - 0.2) currentTime = 0;
-        isPlaying = true;
-        lastFrameTs = 0;
-        bigPlay.classList.add("hidden");
-        playPauseBtn.textContent = "إيقاف مؤقت";
-        startMusicAt(currentTime);
-        const s = getSceneAt(currentTime);
-        syncVoiceForScene(s, currentTime - s.start);
-        rafId = requestAnimationFrame(tick);
-      }
-
-      function pausePlayback() {
-        isPlaying = false;
-        cancelAnimationFrame(rafId);
-        stopVoice();
-        stopMusic();
-        playPauseBtn.textContent = "تشغيل";
-      }
-
-      async function seekTo(time) {
-        currentTime = Math.max(0, Math.min(TOTAL_DURATION - 0.05, time));
-        stopVoice();
-        renderFrame(currentTime);
-        if (isPlaying) {
-          await ensureAudioLoaded();
-          startMusicAt(currentTime);
-          const s = getSceneAt(currentTime);
-          syncVoiceForScene(s, currentTime - s.start);
-        }
+        playPauseBtn.textContent = video.paused ? "تشغيل" : "إيقاف مؤقت";
       }
 
       SCENES.forEach((s) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "scene-chip" + (s.warn ? " warn" : "");
-        btn.innerHTML = `<strong>${s.id}. ${s.label}</strong><span>${Math.round(s.duration)} ث</span>`;
-        btn.addEventListener("click", () => seekTo(s.start));
+        btn.innerHTML = `<strong>${s.id}. ${s.label}</strong><span>${Math.round(s.dur)} ث</span>`;
+        btn.addEventListener("click", () => {
+          video.currentTime = s.start;
+          video.play().catch(() => {});
+          syncUi();
+        });
         scenesStrip.appendChild(btn);
       });
 
-      bigPlay.addEventListener("click", startPlayback);
       playPauseBtn.addEventListener("click", () => {
-        if (isPlaying) {
-          pausePlayback();
-          bigPlay.classList.remove("hidden");
-          bigPlayLabel.textContent = "متابعة التشغيل";
-        } else {
-          startPlayback();
-        }
-      });
-      restartBtn.addEventListener("click", async () => {
-        pausePlayback();
-        currentTime = 0;
-        await startPlayback();
-      });
-      voiceToggleBtn.addEventListener("click", () => {
-        voiceEnabled = !voiceEnabled;
-        if (voiceGain) voiceGain.gain.value = voiceEnabled ? 1 : 0;
-        voiceToggleBtn.textContent = voiceEnabled ? "التعليق: مفعّل" : "التعليق: مكتوم";
-        voiceToggleBtn.classList.toggle("btn-active", voiceEnabled);
-      });
-      musicToggleBtn.addEventListener("click", () => {
-        musicEnabled = !musicEnabled;
-        if (musicGain) musicGain.gain.value = musicEnabled ? 0.14 : 0;
-        musicToggleBtn.textContent = musicEnabled ? "الموسيقى: مفعّلة" : "الموسيقى: مكتومة";
-        musicToggleBtn.classList.toggle("btn-active", musicEnabled);
-      });
-      fsBtn.addEventListener("click", async () => {
-        const box = document.getElementById("canvasBox");
-        if (!document.fullscreenElement) {
-          try { await box.requestFullscreen?.(); } catch {}
-        } else {
-          try { await document.exitFullscreen?.(); } catch {}
-        }
-      });
-      progressTrack.addEventListener("click", (e) => {
-        const rect = progressTrack.getBoundingClientRect();
-        seekTo(clamp01((rect.right - e.clientX) / rect.width) * TOTAL_DURATION);
+        if (video.paused) video.play().catch(() => {});
+        else video.pause();
       });
 
-      exportBtn.addEventListener("click", async () => {
-        if (isRecording) return;
-        if (!window.MediaRecorder || !canvas.captureStream) {
-          statusLine.textContent = "متصفحك لا يدعم تسجيل الفيديو المباشر، افتحه عبر Chrome.";
-          return;
-        }
-        await ensureAudioLoaded();
-        pausePlayback();
-        currentTime = 0;
-        recordedChunks = [];
-
-        const mixed = new MediaStream([
-          ...canvas.captureStream(30).getVideoTracks(),
-          ...recordDest.stream.getAudioTracks(),
-        ]);
-        const mime =
-          ["video/mp4;codecs=avc1,mp4a.40.2", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
-            .find((m) => MediaRecorder.isTypeSupported(m)) || "";
-
+      copyLinkBtn.addEventListener("click", async () => {
+        const fullUrl = new URL("/promo/mosayir-alghiyabat.mp4", window.location.href).href;
         try {
-          mediaRecorder = mime
-            ? new MediaRecorder(mixed, { mimeType: mime, videoBitsPerSecond: 3500000 })
-            : new MediaRecorder(mixed);
+          await navigator.clipboard.writeText(fullUrl);
+          statusLine.textContent = "تم نسخ رابط الفيديو المباشر ✓";
         } catch {
-          statusLine.textContent = "تعذّر بدء تسجيل الفيديو في هذا المتصفح. جرّب Chrome.";
-          return;
+          statusLine.textContent = fullUrl;
         }
-
-        isRecording = true;
-        exportBtn.disabled = true;
-        exportBtn.textContent = "جارٍ تسجيل الفيديو...";
-        statusLine.textContent = "يتم تسجيل الفيديو العمودي كاملًا بالصوت العربي (~88 ثانية) — أبقِ الصفحة مفتوحة.";
-
-        mediaRecorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
-        };
-        mediaRecorder.onstop = () => {
-          isRecording = false;
-          exportBtn.disabled = false;
-          exportBtn.textContent = "تحميل الفيديو (مع الصوت)";
-          const ext = mime.includes("mp4") ? "mp4" : "webm";
-          const blob = new Blob(recordedChunks, { type: mime || "video/webm" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `mosayir-alghiyabat-vertical.${ext}`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 10000);
-          statusLine.textContent = "تم تحميل الفيديو العمودي بنجاح ✓";
-        };
-
-        mediaRecorder.start(250);
-        await startPlayback();
       });
 
-      (async () => {
-        await Promise.all([
-          loadImg("school", "/promo/school-hero.jpg"),
-          loadImg("classroom", "/promo/classroom-calm.jpg"),
-          loadImg("backdrop", "/promo/backdrop-flow.jpg"),
-          loadImg("icon", "/pwa-512x512.png"),
-          document.fonts?.ready || Promise.resolve(),
-        ]);
-        renderFrame(0.8);
-        timerDisplay.textContent = "00:00 / " + formatTime(TOTAL_DURATION);
-      })();
+      video.addEventListener("timeupdate", syncUi);
+      video.addEventListener("play", syncUi);
+      video.addEventListener("pause", syncUi);
+      video.addEventListener("loadedmetadata", syncUi);
+      video.addEventListener("ended", syncUi);
+      syncUi();
     </script>
   </body>
 </html>

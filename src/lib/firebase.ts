@@ -18,7 +18,10 @@ export const db = (() => {
   try {
     return initializeFirestore(
       app,
-      { experimentalAutoDetectLongPolling: true },
+      {
+        experimentalAutoDetectLongPolling: true,
+        experimentalLongPollingOptions: { timeoutSeconds: 30 },
+      },
       firebaseConfig.firestoreDatabaseId
     );
   } catch {
@@ -101,29 +104,58 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
+let connectionCheckInFlight = false;
+let onlineRetryRegistered = false;
+
+function scheduleOnlineRetry() {
+  if (typeof window === 'undefined' || onlineRetryRegistered) return;
+  onlineRetryRegistered = true;
+  window.addEventListener(
+    'online',
+    () => {
+      onlineRetryRegistered = false;
+      void testConnection();
+    },
+    { once: true }
+  );
+}
+
 async function testConnection() {
+  if (connectionCheckInFlight) return;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    scheduleOnlineRetry();
     return;
   }
+  connectionCheckInFlight = true;
   try {
+    await authPersistenceReady;
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn('Firestore connection deferred: client is offline.');
+    const code = (error as { code?: string })?.code || '';
+    if (code === 'permission-denied' || code === 'firestore/permission-denied') {
+      // Backend is reachable; default-deny rule blocked the synthetic probe path as expected.
+      return;
     }
+    if (isFirestoreTransientOfflineError(error)) {
+      console.warn('Firestore connection deferred: backend temporarily unavailable; will reconnect automatically.');
+      scheduleOnlineRetry();
+    }
+  } finally {
+    connectionCheckInFlight = false;
   }
 }
 
 if (typeof window !== 'undefined') {
+  const kickOffCheck = () => {
+    window.setTimeout(() => {
+      void testConnection();
+    }, 1200);
+  };
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    window.addEventListener(
-      'online',
-      () => {
-        void testConnection();
-      },
-      { once: true }
-    );
+    scheduleOnlineRetry();
+  } else if (document.readyState === 'complete') {
+    kickOffCheck();
   } else {
-    void testConnection();
+    window.addEventListener('load', kickOffCheck, { once: true });
   }
 }

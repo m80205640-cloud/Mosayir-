@@ -3,7 +3,7 @@
 
 @layer base {
   :root {
-    --font-sans: "Cairo", "Noto Sans Arabic", "Segoe UI", "Tahoma", system-ui, sans-serif;
+    --font-sans: "IBM Plex Sans Arabic", "Cairo", "Noto Sans Arabic", "Segoe UI", "Tahoma", system-ui, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, monospace;
     --surface-bg: #04060d;
     --surface-text: #f1f5ff;
@@ -18,6 +18,7 @@
 
   html {
     font-family: var(--font-sans);
+    font-size: 18.5px;
     color: var(--surface-text);
     background-color: var(--surface-bg);
     -webkit-tap-highlight-color: transparent;
@@ -46,6 +47,21 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@media screen {
+  .text-\[10px\]:not(.a4-sheet, .a4-sheet *, .a4-sheet-landscape, .a4-sheet-landscape *) {
+    font-size: 11.5px;
+  }
+  .text-\[11px\]:not(.a4-sheet, .a4-sheet *, .a4-sheet-landscape, .a4-sheet-landscape *) {
+    font-size: 12.5px;
+  }
+  .text-\[12px\]:not(.a4-sheet, .a4-sheet *, .a4-sheet-landscape, .a4-sheet-landscape *) {
+    font-size: 13.5px;
+  }
+  .text-\[13px\]:not(.a4-sheet, .a4-sheet *, .a4-sheet-landscape, .a4-sheet-landscape *) {
+    font-size: 14.5px;
+  }
 }
 
 .a4-sheet {
@@ -111,6 +127,10 @@
   @page {
     size: auto;
     margin: 5mm;
+  }
+
+  html {
+    font-size: 16px !important;
   }
 
   html,

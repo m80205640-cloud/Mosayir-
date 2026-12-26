@@ -230,8 +230,8 @@ export const NoticesView: React.FC<NoticesViewProps> = ({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-800">
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-950 border border-slate-800 rounded-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+          <div className="flex flex-wrap items-center gap-1">
             <button
               type="button"
               onClick={() => {
@@ -307,7 +307,7 @@ export const NoticesView: React.FC<NoticesViewProps> = ({
               return (
                 <div
                   key={tracking.noticeKey}
-                  className="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 bg-[#0f172a]"
+                  className="px-3 py-2.5 sm:p-4 flex flex-wrap items-center justify-between gap-2.5 bg-[#0f172a]"
                 >
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -372,7 +372,7 @@ export const NoticesView: React.FC<NoticesViewProps> = ({
             return (
               <div
                 key={item.noticeKey}
-                className={`p-3.5 sm:p-4 space-y-3 ${
+                className={`px-3 py-2.5 sm:p-4 space-y-2.5 ${
                   isRegistered ? 'bg-slate-900/40' : 'bg-[#0f172a]'
                 }`}
               >

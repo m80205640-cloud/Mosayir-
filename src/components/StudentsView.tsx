@@ -555,11 +555,11 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
           )}
         </div>
 
-        <div className="divide-y divide-slate-800 border border-slate-800 rounded-xl overflow-hidden max-h-[520px] overflow-y-auto">
+        <div className="divide-y divide-slate-800/80 border-t border-slate-800/80 max-h-[520px] overflow-y-auto">
           {visibleStudents.map(({ student }, idx) => (
             <div
               key={student.id}
-              className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-900"
+              className="px-0.5 py-2 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-800/35"
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <span className="w-7 text-center text-xs font-mono-num font-bold text-slate-500 shrink-0">

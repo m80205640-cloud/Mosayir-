@@ -123,6 +123,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
   const [showPin, setShowPin] = useState(false);
   const [confirmDeleteUid, setConfirmDeleteUid] = useState<string | null>(null);
   const [expandedPermsUid, setExpandedPermsUid] = useState<string | null>(null);
+  const [expandedMemberActionsUid, setExpandedMemberActionsUid] = useState<string | null>(null);
   const [rosterOpen, setRosterOpen] = useState(false);
   const [rosterSearch, setRosterSearch] = useState('');
   const [newTeacherName, setNewTeacherName] = useState('');
@@ -387,37 +388,39 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             </form>
           ) : (
             <div className="space-y-4">
-              {/* Signed-in identity card */}
-              <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 flex items-center justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                  <div className="text-sm font-extrabold text-white truncate">
-                    {cloudSync.member?.displayLabel || username || 'حسابك'}
-                  </div>
-                  <div className="text-xs font-bold">
-                    {cloudSync.isAdminUser ? (
-                      <span className="text-emerald-300">المالك · كل الصلاحيات مفعّلة ✓</span>
-                    ) : cloudSync.member?.status === 'revoked' ? (
-                      <span className="text-rose-300">الحساب موقوف من الإدارة</span>
-                    ) : cloudSync.member?.status === 'pending' ? (
-                      <span className="text-amber-300">انتظر حتى يتم قبولك</span>
-                    ) : cloudSync.member?.role === 'staff_admin' ? (
-                      <span className="text-cyan-300">المستشار · كامل الصلاحيات عدا القاعات ✓</span>
-                    ) : (
-                      <span className="text-slate-300">أستاذ / جامع غيابات · التلاميذ فقط 🔒</span>
-                    )}
+              {/* Signed-in identity header */}
+              <div className="border-b border-slate-800 pb-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-sm font-extrabold text-white truncate">
+                      {cloudSync.member?.displayLabel || username || 'حسابك'}
+                    </div>
+                    <div className="text-xs font-bold leading-snug">
+                      {cloudSync.isAdminUser ? (
+                        <span className="text-emerald-300">المالك · كل الصلاحيات مفعّلة ✓</span>
+                      ) : cloudSync.member?.status === 'revoked' ? (
+                        <span className="text-rose-300">الحساب موقوف من الإدارة</span>
+                      ) : cloudSync.member?.status === 'pending' ? (
+                        <span className="text-amber-300">انتظر حتى يتم قبولك</span>
+                      ) : cloudSync.member?.role === 'staff_admin' ? (
+                        <span className="text-cyan-300">المستشار · كامل الصلاحيات عدا القاعات ✓</span>
+                      ) : (
+                        <span className="text-slate-300">أستاذ / جامع غيابات · التلاميذ فقط 🔒</span>
+                      )}
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-2">
                   {cloudSync.cloudReady && cloudSync.onRefreshCloud && (
                     <button
                       type="button"
                       disabled={cloudSync.isRefreshingCloud || cloudSync.cloudBusy}
                       onClick={() => void cloudSync.onRefreshCloud?.()}
-                      className="min-h-[44px] px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-50 border border-sky-500/40 text-sky-200 text-xs font-extrabold flex items-center gap-1.5"
+                      className="flex-1 min-h-[36px] px-3 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-50 text-sky-200 text-xs font-extrabold flex items-center justify-center gap-1.5"
                       title="جلب أحدث الغيابات من السحابة الآن"
                     >
                       <RefreshCw
-                        className={`w-4 h-4 shrink-0 ${cloudSync.isRefreshingCloud ? 'animate-spin' : ''}`}
+                        className={`w-3.5 h-3.5 shrink-0 ${cloudSync.isRefreshingCloud ? 'animate-spin' : ''}`}
                       />
                       <span>{cloudSync.isRefreshingCloud ? 'جاري...' : 'مزامنة'}</span>
                     </button>
@@ -425,9 +428,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                   <button
                     type="button"
                     onClick={() => void cloudSync.onSignOut()}
-                    className="min-h-[44px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-extrabold flex items-center gap-1.5"
+                    className="flex-1 min-h-[36px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold flex items-center justify-center gap-1.5"
                   >
-                    <LogOut className="w-4 h-4 shrink-0" />
+                    <LogOut className="w-3.5 h-3.5 shrink-0" />
                     <span>خروج</span>
                   </button>
                 </div>
@@ -471,12 +474,12 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
               {/* Owner Team Approvals & Promotions Panel */}
               {cloudSync.isAdminUser && (
-                <div className="rounded-2xl bg-slate-950 border border-slate-800 p-3.5 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-extrabold text-white">
                       طاقم المؤسسة وطلبات التسجيل ({cloudSync.teamMembers.length})
                     </span>
-                    <span className="text-[11px] font-bold text-emerald-300 flex items-center gap-1">
+                    <span className="text-[11px] font-bold text-emerald-300 flex items-center gap-1 shrink-0">
                       <Lock className="w-3 h-3 shrink-0" />
                       <span>
                         {cloudSync.pendingTeamCount > 0
@@ -492,10 +495,10 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                     </p>
                   ) : (
                     <>
-                      <p className="text-[11px] font-semibold text-slate-400 leading-relaxed">
-                        اضغط «حذف» لإزالة أي اسم وهمي من القائمة، أو «إيقاف» لحظر الحساب ومنعه من الدخول مجددًا.
+                      <p className="text-[10px] font-semibold text-slate-400 leading-snug">
+                        اضغط على أي عضو مفعّل لإظهار الصلاحيات أو الإيقاف أو الحذف.
                       </p>
-                      <div className="space-y-2 max-h-[360px] overflow-y-auto">
+                      <div className="divide-y divide-slate-800/85 border-t border-slate-800/85 max-h-[55vh] overflow-y-auto">
                       {cloudSync.teamMembers.map((m) => {
                         const isSelf = m.uid === cloudSync.user?.uid;
                         const isRootOwnerRow = m.uid === cloudSync.workspace?.ownerUid;
@@ -583,13 +586,21 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                   buttonLabel: 'موافقة (أستاذ)',
                                 };
 
+                        const isActionsOpen =
+                          m.status !== 'approved' ||
+                          expandedMemberActionsUid === m.uid ||
+                          isPermsExpanded ||
+                          editingMemberUid === m.uid ||
+                          confirmDeleteUid === m.uid ||
+                          isBrokenUnassignedCollector;
+
                         return (
                           <div
                             key={m.uid}
-                            className="px-3 py-3 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-2.5"
+                            className="py-2 px-0.5 text-xs space-y-1.5"
                           >
-                            <div className="flex flex-col gap-2.5">
-                              <div className="w-full space-y-1">
+                            <div className="flex flex-col gap-1.5">
+                              <div className="w-full space-y-0.5">
                                 {editingMemberUid === m.uid ? (
                                   <form
                                     onSubmit={(e) => {
@@ -625,89 +636,133 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                     </button>
                                   </form>
                                 ) : (
-                                  <div className="flex flex-wrap items-center justify-between gap-2">
-                                    {canModifyRow && cloudSync.onRenameMember ? (
-                                      <button
-                                        type="button"
-                                        disabled={cloudSync.cloudBusy}
-                                        onClick={() => {
-                                          setEditingMemberUid(m.uid);
-                                          setEditingMemberName(m.displayLabel);
-                                        }}
-                                        title="اضغط لتعديل الاسم"
-                                        className="text-sm font-extrabold text-white hover:text-sky-300 transition-colors inline-flex items-center gap-1.5 text-right break-words leading-snug"
-                                      >
-                                        <span className="break-words">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div
+                                      onClick={() => {
+                                        if (canModifyRow && m.status === 'approved') {
+                                          setExpandedMemberActionsUid(
+                                            expandedMemberActionsUid === m.uid ? null : m.uid
+                                          );
+                                          if (expandedMemberActionsUid === m.uid && isPermsExpanded) {
+                                            setExpandedPermsUid(null);
+                                          }
+                                        }
+                                      }}
+                                      className={`min-w-0 flex-1 ${canModifyRow && m.status === 'approved' ? 'cursor-pointer' : ''}`}
+                                    >
+                                      <div className="flex items-center gap-1.5 min-w-0">
+                                        <span className="text-sm font-extrabold text-white truncate">
                                           {m.displayLabel}
                                           {isSelf && ' (أنت)'}
                                         </span>
-                                        <Pencil className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                                      </button>
-                                    ) : (
-                                      <span className="text-sm font-extrabold text-white break-words leading-snug">
-                                        {m.displayLabel}
-                                        {isSelf && ' (أنت)'}
-                                      </span>
-                                    )}
-                                    {m.recoveryRequest && m.status === 'pending' && (
-                                      <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[10px] font-extrabold shrink-0">
-                                        نسي كلمة السر 🔑
-                                      </span>
-                                    )}
+                                        {m.recoveryRequest && m.status === 'pending' && (
+                                          <span className="text-amber-300 text-[10px] font-extrabold shrink-0">
+                                            · نسي السر 🔑
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="text-[11px] font-bold text-slate-400 leading-tight truncate">
+                                        <span
+                                          className={
+                                            m.role === 'admin'
+                                              ? 'text-emerald-300'
+                                              : m.role === 'staff_admin'
+                                                ? 'text-cyan-300'
+                                                : 'text-slate-300'
+                                          }
+                                        >
+                                          {roleSummary}
+                                        </span>{' '}
+                                        ·{' '}
+                                        <span
+                                          className={
+                                            m.status === 'approved'
+                                              ? 'text-emerald-300'
+                                              : m.status === 'pending'
+                                                ? 'text-amber-300'
+                                                : 'text-rose-300'
+                                          }
+                                        >
+                                          {m.status === 'approved'
+                                            ? 'مفعّل'
+                                            : m.status === 'pending'
+                                              ? 'طلب جديد'
+                                              : 'موقوف'}
+                                        </span>
+                                        {m.role !== 'admin' && (
+                                          <span className="text-slate-400 font-mono-num">
+                                            {' '}
+                                            · {enabledCount}/{MEMBER_PERMISSION_ITEMS.length}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      {canModifyRow && cloudSync.onRenameMember && isActionsOpen && (
+                                        <button
+                                          type="button"
+                                          disabled={cloudSync.cloudBusy}
+                                          onClick={() => {
+                                            setEditingMemberUid(m.uid);
+                                            setEditingMemberName(m.displayLabel);
+                                          }}
+                                          title="تعديل الاسم"
+                                          aria-label="تعديل الاسم"
+                                          className="min-h-[30px] w-7 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-sky-300 flex items-center justify-center shrink-0"
+                                        >
+                                          <Pencil className="w-3.5 h-3.5" />
+                                        </button>
+                                      )}
+                                      {canModifyRow && m.status === 'approved' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setExpandedMemberActionsUid(
+                                              isActionsOpen ? null : m.uid
+                                            );
+                                            if (isActionsOpen && isPermsExpanded) {
+                                              setExpandedPermsUid(null);
+                                            }
+                                          }}
+                                          aria-label="إدارة العضو"
+                                          title="إدارة العضو"
+                                          className={`min-h-[30px] px-2 rounded-lg text-[11px] font-bold flex items-center gap-1 shrink-0 transition-colors ${
+                                            isActionsOpen
+                                              ? 'bg-sky-500/20 text-sky-200'
+                                              : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                                          }`}
+                                        >
+                                          <SlidersHorizontal className="w-3 h-3" />
+                                          <span>{isActionsOpen ? 'إغلاق' : 'إدارة'}</span>
+                                        </button>
+                                      )}
+                                    </div>
                                   </div>
                                 )}
-                                <div className="text-[11px] font-bold text-slate-400 leading-relaxed">
-                                  <span
-                                    className={
-                                      m.role === 'admin'
-                                        ? 'text-emerald-300'
-                                        : m.role === 'staff_admin'
-                                          ? 'text-cyan-300'
-                                          : 'text-slate-300'
-                                    }
-                                  >
-                                    {roleSummary}
-                                  </span>{' '}
-                                  ·{' '}
-                                  <span
-                                    className={
-                                      m.status === 'approved'
-                                        ? 'text-emerald-300'
-                                        : m.status === 'pending'
-                                          ? 'text-amber-300'
-                                          : 'text-rose-300'
-                                    }
-                                  >
-                                    {m.status === 'approved'
-                                      ? 'مفعّل'
-                                      : m.status === 'pending'
-                                        ? 'طلب جديد'
-                                        : 'موقوف'}
-                                  </span>
-                                  {m.role !== 'admin' && (
-                                    <span className="text-slate-400 font-mono-num">
-                                      {' '}
-                                      · {enabledCount}/{MEMBER_PERMISSION_ITEMS.length} صلاحيات
-                                    </span>
-                                  )}
-                                </div>
                               </div>
 
-                              {canModifyRow && (
-                                <div className="flex flex-wrap items-center justify-end gap-1.5 w-full pt-1 border-t border-slate-800/80">
+                              {canModifyRow && isActionsOpen && (
+                                <div
+                                  className={`w-full pt-1 gap-1.5 ${
+                                    m.status === 'approved' && confirmDeleteUid !== m.uid
+                                      ? 'grid grid-cols-3'
+                                      : 'flex flex-wrap items-center'
+                                  }`}
+                                >
                                   <button
                                     type="button"
                                     disabled={cloudSync.cloudBusy}
                                     onClick={() =>
                                       setExpandedPermsUid(isPermsExpanded ? null : m.uid)
                                     }
-                                    className={`min-h-[36px] px-2.5 rounded-lg border text-[11px] font-extrabold flex items-center gap-1 transition-colors ${
+                                    className={`min-h-[32px] px-2 rounded-lg border text-[11px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap transition-colors ${
                                       isPermsExpanded
                                         ? 'bg-sky-500/20 border-sky-400 text-sky-200'
                                         : 'bg-cyan-500/15 hover:bg-cyan-500/25 border-cyan-400/50 text-cyan-200'
                                     }`}
                                   >
-                                    <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                                    <SlidersHorizontal className="w-3 h-3 shrink-0" />
                                     <span>الصلاحيات</span>
                                   </button>
 
@@ -725,9 +780,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                             suggestedApprovePreset.perms
                                           )
                                         }
-                                        className="min-h-[36px] px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold flex items-center gap-1"
+                                        className="min-h-[32px] px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap"
                                       >
-                                        <UserCheck className="w-3.5 h-3.5" />
+                                        <UserCheck className="w-3 h-3 shrink-0" />
                                         <span>{suggestedApprovePreset.buttonLabel}</span>
                                       </button>
                                       {suggestedApprovePreset.role !== 'staff_admin' && (
@@ -743,7 +798,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                               getDefaultPermissionsForRole('staff_admin')
                                             )
                                           }
-                                          className="min-h-[36px] px-2.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold"
+                                          className="min-h-[32px] px-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold whitespace-nowrap"
                                         >
                                           كمستشار
                                         </button>
@@ -762,9 +817,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                           memberPerms
                                         )
                                       }
-                                      className="min-h-[36px] px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-[11px] font-extrabold flex items-center gap-1"
+                                      className="min-h-[32px] px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-[11px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap"
                                     >
-                                      <UserX className="w-3.5 h-3.5" />
+                                      <UserX className="w-3 h-3 shrink-0" />
                                       <span>إيقاف</span>
                                     </button>
                                   )}
@@ -778,7 +833,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                           setConfirmDeleteUid(null);
                                           void cloudSync.onRemoveMember(m.uid, m.displayLabel);
                                         }}
-                                        className="min-h-[36px] px-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold"
+                                        className="min-h-[32px] px-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-extrabold whitespace-nowrap"
                                       >
                                         تأكيد الحذف
                                       </button>
@@ -786,7 +841,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                         type="button"
                                         disabled={cloudSync.cloudBusy}
                                         onClick={() => setConfirmDeleteUid(null)}
-                                        className="min-h-[36px] px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold"
+                                        className="min-h-[32px] px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold whitespace-nowrap"
                                       >
                                         إلغاء
                                       </button>
@@ -796,9 +851,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({
                                       type="button"
                                       disabled={cloudSync.cloudBusy}
                                       onClick={() => setConfirmDeleteUid(m.uid)}
-                                      className="min-h-[36px] px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/40 text-rose-200 text-[11px] font-extrabold flex items-center gap-1"
+                                      className="min-h-[32px] px-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/40 text-rose-200 text-[11px] font-extrabold flex items-center justify-center gap-1 whitespace-nowrap"
                                     >
-                                      <Trash2 className="w-3.5 h-3.5" />
+                                      <Trash2 className="w-3 h-3 shrink-0" />
                                       <span>حذف</span>
                                     </button>
                                   )}

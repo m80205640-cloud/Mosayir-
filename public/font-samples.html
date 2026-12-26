@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>مقارنة الخطوط العربية (محلية مضمونة) — مسيّر الغيابات</title>
+    <link rel="stylesheet" href="/fonts/samples/fonts.css?v=2" />
+    <style>
+      :root {
+        --bg: #050a14;
+        --surface: #0d1626;
+        --surface-2: #121e33;
+        --line: rgba(148, 163, 184, 0.24);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --scale: 1;
+      }
+
+      body.light {
+        --bg: #f1f5f9;
+        --surface: #ffffff;
+        --surface-2: #f8fafc;
+        --line: rgba(15, 23, 42, 0.14);
+        --text: #0f172a;
+        --muted: #475569;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
+        transition: background 180ms ease, color 180ms ease;
+      }
+
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 14px 12px 54px;
+      }
+
+      .topbar {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 14px 16px;
+        margin-bottom: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .topbar h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+      }
+
+      .topbar p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.65;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .ctrl-btn {
+        min-height: 38px;
+        padding: 0 13px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        color: var(--text);
+        font: 700 12.5px/1 "IBM Plex Sans Arabic", sans-serif;
+        cursor: pointer;
+      }
+
+      .ctrl-btn.active {
+        background: #10b981;
+        border-color: #10b981;
+        color: #022c22;
+      }
+
+      .custom-input {
+        flex: 1;
+        min-width: 210px;
+        min-height: 40px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        color: var(--text);
+        font: 400 13.5px/1 "IBM Plex Sans Arabic", sans-serif;
+        outline: none;
+      }
+
+      /* Direct stacked comparison panel */
+      .compare-strip {
+        background: var(--surface);
+        border: 1.5px solid rgba(56, 189, 248, 0.35);
+        border-radius: 20px;
+        padding: 14px;
+        margin-bottom: 16px;
+      }
+
+      .compare-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #38bdf8;
+        margin: 0 0 10px;
+      }
+
+      .compare-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .compare-row:last-child {
+        border-bottom: 0;
+      }
+
+      .compare-tag {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--muted);
+        min-width: 155px;
+        font-family: "IBM Plex Sans Arabic", sans-serif;
+      }
+
+      .compare-sample {
+        font-size: calc(21px * var(--scale));
+        font-weight: 700;
+        line-height: 1.5;
+        color: var(--text);
+        flex: 1;
+        min-width: 220px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      @media (min-width: 780px) {
+        .grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+
+      .font-card {
+        background: var(--surface);
+        border: 1.5px solid var(--line);
+        border-radius: 20px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .font-card.current {
+        border-color: rgba(56, 189, 248, 0.58);
+      }
+
+      .font-card.selected {
+        border-color: #10b981;
+        box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3);
+      }
+
+      .card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 10px;
+      }
+
+      .font-meta h2 {
+        margin: 0;
+        font-size: 15.5px;
+        font-weight: 700;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-family: "IBM Plex Sans Arabic", sans-serif;
+      }
+
+      .font-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: rgba(16, 185, 129, 0.16);
+        color: #10b981;
+        font-size: 12.5px;
+        font-weight: 700;
+      }
+
+      .badge {
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 6px;
+      }
+
+      .badge-current {
+        background: rgba(56, 189, 248, 0.18);
+        color: #38bdf8;
+      }
+
+      .badge-ok {
+        background: rgba(16, 185, 129, 0.18);
+        color: #34d399;
+      }
+
+      .font-desc {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+        font-family: "IBM Plex Sans Arabic", sans-serif;
+      }
+
+      .pick-btn {
+        min-height: 34px;
+        padding: 0 12px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        color: var(--text);
+        font: 700 12px/1 "IBM Plex Sans Arabic", sans-serif;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .font-card.selected .pick-btn {
+        background: #10b981;
+        border-color: #10b981;
+        color: #022c22;
+      }
+
+      .big-headline {
+        font-size: calc(25px * var(--scale));
+        font-weight: 700;
+        line-height: 1.45;
+        color: var(--text);
+        padding: 4px 2px 2px;
+      }
+
+      .preview {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .app-banner {
+        border-radius: 14px;
+        padding: 11px 13px;
+        background: linear-gradient(125deg, #0369a1, #0f2952 55%, #064e3b);
+        color: #ffffff;
+        border: 1px solid rgba(125, 211, 252, 0.4);
+      }
+
+      .app-banner-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: calc(12px * var(--scale));
+        font-weight: 700;
+        color: #fde68a;
+        margin-bottom: 4px;
+      }
+
+      .app-banner-main {
+        font-size: calc(19px * var(--scale));
+        font-weight: 700;
+        line-height: 1.35;
+      }
+
+      .app-banner-sub {
+        font-size: calc(12px * var(--scale));
+        font-weight: 400;
+        color: #e0f2fe;
+        margin-top: 2px;
+      }
+
+      .student-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .st-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 11px;
+        border-radius: 11px;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        font-size: calc(15px * var(--scale));
+        font-weight: 700;
+      }
+
+      .st-row.absent {
+        background: rgba(225, 29, 72, 0.16);
+        border-color: rgba(251, 113, 133, 0.55);
+      }
+
+      .st-row.justified {
+        background: rgba(16, 185, 129, 0.16);
+        border-color: rgba(52, 211, 153, 0.55);
+      }
+
+      .pill-btn {
+        font-size: calc(12px * var(--scale));
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+
+      .pill-neutral {
+        background: rgba(148, 163, 184, 0.2);
+        color: var(--text);
+      }
+
+      .pill-red {
+        background: #e11d48;
+        color: #ffffff;
+      }
+
+      .pill-green {
+        background: #10b981;
+        color: #022c22;
+      }
+
+      .sample-line {
+        margin: 0;
+        font-size: calc(14px * var(--scale));
+        font-weight: 400;
+        line-height: 1.75;
+        color: var(--muted);
+        padding-top: 2px;
+      }
+
+      .selection-bar {
+        position: sticky;
+        bottom: 12px;
+        margin-top: 18px;
+        background: #0f172a;
+        border: 1px solid rgba(16, 185, 129, 0.6);
+        border-radius: 16px;
+        padding: 12px 16px;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        color: #ffffff;
+        box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.78);
+      }
+
+      .selection-bar.show {
+        display: flex;
+      }
+
+      .selection-bar strong {
+        color: #6ee7b7;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <h1>مقارنة خطوط عربية مختلفة ومضمّنة محليًا</h1>
+        <p>
+          الخطوط الآن مرفوعة مباشرة داخل التطبيق (لا تعتمد على Google Fonts) حتى يظهر الفرق الحقيقي فوراً على هاتفك. قارن في القائمة المختصرة أولاً ثم في البطاقات التفصيلية بالأسفل.
+        </p>
+        <div class="controls">
+          <button id="darkBtn" type="button" class="ctrl-btn active">وضع داكن</button>
+          <button id="lightBtn" type="button" class="ctrl-btn">وضع فاتح</button>
+          <button id="sizeNormal" type="button" class="ctrl-btn active">حجم عادي</button>
+          <button id="sizeLarge" type="button" class="ctrl-btn">حجم كبير</button>
+          <input
+            id="customSample"
+            type="text"
+            class="custom-input"
+            value="متوسطة أبو بكر علي — تسجيل الغيابات بضغطة زر"
+            placeholder="اكتب أي جملة للتجربة..."
+          />
+        </div>
+      </header>
+
+      <section class="compare-strip">
+        <div class="compare-title">مقارنة مباشرة جنبًا إلى جنب (لاحظ الفرق في شكل الحروف والنقاط):</div>
+        <div id="compareRows"></div>
+      </section>
+
+      <main class="grid" id="grid"></main>
+
+      <div class="selection-bar" id="selectionBar">
+        <span id="selectionText"></span>
+        <button id="copyChoiceBtn" type="button" class="ctrl-btn active">نسخ الاسم</button>
+      </div>
+    </div>
+
+    <script>
+      const FONTS = [
+        {
+          id: "cairo",
+          name: "Cairo",
+          arName: "كايرو",
+          current: true,
+          desc: "الخط المستخدم حاليًا في التطبيق.",
+        },
+        {
+          id: "ibm-plex",
+          name: "IBM Plex Sans Arabic",
+          arName: "آي بي إم بليكس عربي",
+          desc: "نظيف، هندسي، أنيق جدًا لتطبيقات الإدارة والأرقام.",
+        },
+        {
+          id: "tajawal",
+          name: "Tajawal",
+          arName: "تجوّل",
+          desc: "ناعم، رشيق وخفيف ومريح جدًا للقراءة السريعة.",
+        },
+        {
+          id: "almarai",
+          name: "Almarai",
+          arName: "المراعي",
+          desc: "رسمي ومتماسك بطابع مؤسساتي راقٍ.",
+        },
+        {
+          id: "noto-kufi",
+          name: "Noto Kufi Arabic",
+          arName: "نوتو كوفي عربي",
+          desc: "كوفي عريض وواضح يعطي هيبة قوية للعناوين.",
+        },
+        {
+          id: "amiri",
+          name: "Amiri",
+          arName: "أميري (نسخ)",
+          desc: "خط نسخ عربي أصيل وأدبي (مختلف تماماً عن الخطوط الحديثة).",
+        },
+        {
+          id: "changa",
+          name: "Changa",
+          arName: "تشانغا (هندسي)",
+          desc: "عصري، جريء ومستقيم — مميز جدًا للأزرار والعناوين.",
+        },
+        {
+          id: "baloo",
+          name: "Baloo Bhaijaan 2",
+          arName: "بالو (مستدير)",
+          desc: "حروف دائرية ممتلئة وودودة تختلف بشكل واضح جدًا.",
+        },
+      ];
+
+      const grid = document.getElementById("grid");
+      const compareRows = document.getElementById("compareRows");
+      const customSample = document.getElementById("customSample");
+      const selectionBar = document.getElementById("selectionBar");
+      const selectionText = document.getElementById("selectionText");
+      const copyChoiceBtn = document.getElementById("copyChoiceBtn");
+
+      let selectedFont = null;
+      const loadedSet = new Set();
+
+      function renderCompare() {
+        const sentence = customSample.value.trim() || "متوسطة أبو بكر علي — تسجيل الغيابات بضغطة زر";
+        compareRows.innerHTML = "";
+        FONTS.forEach((f, idx) => {
+          const row = document.createElement("div");
+          row.className = "compare-row";
+          row.innerHTML = `
+            <span class="compare-tag">${idx + 1}. ${f.arName}${f.current ? " (الحالي)" : ""}</span>
+            <span class="compare-sample" style="font-family: '${f.name}', serif;" data-sample>${sentence}</span>
+          `;
+          compareRows.appendChild(row);
+        });
+      }
+
+      function renderCards() {
+        const sentence = customSample.value.trim() || "متوسطة أبو بكر علي — تسجيل الغيابات بضغطة زر";
+        grid.innerHTML = "";
+        FONTS.forEach((f, idx) => {
+          const card = document.createElement("article");
+          card.className =
+            "font-card" +
+            (f.current ? " current" : "") +
+            (selectedFont?.id === f.id ? " selected" : "");
+          card.innerHTML = `
+            <div class="card-head">
+              <div class="font-meta">
+                <h2>
+                  <span class="font-num">${idx + 1}</span>
+                  <span>${f.arName}</span>
+                  ${f.current ? '<span class="badge badge-current">الحالي</span>' : ""}
+                  ${loadedSet.has(f.name) ? '<span class="badge badge-ok">محمّل ✓</span>' : ""}
+                </h2>
+                <p class="font-desc">${f.name} — ${f.desc}</p>
+              </div>
+              <button type="button" class="pick-btn">${selectedFont?.id === f.id ? "تم الاختيار ✓" : "اختر"}</button>
+            </div>
+            <div class="preview" style="font-family: '${f.name}', serif;">
+              <div class="big-headline">مسيّر الغيابات — قاعة 04</div>
+              <div class="app-banner">
+                <div class="app-banner-top">
+                  <span>أ. بن علي محمد</span>
+                  <span>مفتوح ✓ · 18/25</span>
+                </div>
+                <div class="app-banner-main">قسم 4م1 — الرياضيات</div>
+                <div class="app-banner-sub">ح2 (09:00–10:00) · 32 تلميذ · غائب 1</div>
+              </div>
+              <div class="student-rows">
+                <div class="st-row">
+                  <span>أمير عبد الرحمن</span>
+                  <span class="pill-btn pill-neutral">حاضر</span>
+                </div>
+                <div class="st-row absent">
+                  <span>مريم بن يوسف</span>
+                  <span class="pill-btn pill-red">غائب</span>
+                </div>
+                <div class="st-row justified">
+                  <span>محمد أمين بوزيد</span>
+                  <span class="pill-btn pill-green">مبرّر ✓</span>
+                </div>
+              </div>
+              <p class="sample-line" data-sample>${sentence}</p>
+            </div>
+          `;
+          card.querySelector(".pick-btn").addEventListener("click", () => {
+            selectedFont = f;
+            selectionText.innerHTML = `اختيارك: <strong>${idx + 1}. ${f.arName} (${f.name})</strong> — أخبرني بالرقم أو الاسم لتطبيقه.`;
+            selectionBar.classList.add("show");
+            renderCards();
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      customSample.addEventListener("input", () => {
+        const val = customSample.value.trim() || "متوسطة أبو بكر علي — تسجيل الغيابات بضغطة زر";
+        document.querySelectorAll("[data-sample]").forEach((el) => (el.textContent = val));
+      });
+
+      document.getElementById("darkBtn").addEventListener("click", (e) => {
+        document.body.classList.remove("light");
+        e.target.classList.add("active");
+        document.getElementById("lightBtn").classList.remove("active");
+      });
+      document.getElementById("lightBtn").addEventListener("click", (e) => {
+        document.body.classList.add("light");
+        e.target.classList.add("active");
+        document.getElementById("darkBtn").classList.remove("active");
+      });
+      document.getElementById("sizeNormal").addEventListener("click", (e) => {
+        document.documentElement.style.setProperty("--scale", "1");
+        e.target.classList.add("active");
+        document.getElementById("sizeLarge").classList.remove("active");
+      });
+      document.getElementById("sizeLarge").addEventListener("click", (e) => {
+        document.documentElement.style.setProperty("--scale", "1.14");
+        e.target.classList.add("active");
+        document.getElementById("sizeNormal").classList.remove("active");
+      });
+
+      copyChoiceBtn.addEventListener("click", async () => {
+        if (!selectedFont) return;
+        try {
+          await navigator.clipboard.writeText(selectedFont.name);
+          copyChoiceBtn.textContent = "تم النسخ ✓";
+          setTimeout(() => (copyChoiceBtn.textContent = "نسخ الاسم"), 1800);
+        } catch {
+          copyChoiceBtn.textContent = selectedFont.name;
+        }
+      });
+
+      renderCompare();
+      renderCards();
+
+      if (document.fonts && document.fonts.load) {
+        Promise.allSettled(
+          FONTS.map(async (f) => {
+            await document.fonts.load(`400 20px "${f.name}"`, "متوسطة");
+            await document.fonts.load(`700 20px "${f.name}"`, "متوسطة");
+            const ok = [...document.fonts].some(
+              (ff) => ff.family.replace(/['"]/g, "") === f.name && ff.status === "loaded"
+            );
+            if (ok) loadedSet.add(f.name);
+          })
+        ).then(() => renderCards());
+      }
+    </script>
+  </body>
+</html>
